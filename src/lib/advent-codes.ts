@@ -93,9 +93,12 @@ export async function hasAdventCode(uid: string): Promise<boolean> {
   return !snap.empty;
 }
 
-export type ClaimResult = "ok" | "not-found" | "used" | "invalid";
+export type ClaimResult = "ok" | "not-found" | "used" | "invalid" | "own";
 
-/** Student: claim a code for their account. */
+/**
+ * Student (or a teacher buying for themselves): claim a code for their account.
+ * A teacher can't claim a code from their own pack — that's a cheaper student code.
+ */
 export async function claimAdventCode(raw: string, uid: string, name: string): Promise<ClaimResult> {
   const code = normalizeAdventCode(raw);
   if (code.length !== LENGTH) return "invalid";
@@ -104,6 +107,7 @@ export async function claimAdventCode(raw: string, uid: string, name: string): P
   if (!snap.exists()) return "not-found";
   const usedBy = snap.data().usedBy as string | null;
   if (usedBy === uid) return "ok";
+  if (snap.data().tutorId === uid) return "own";
   if (usedBy) return "used";
   try {
     // Rules accept this only while the code is unused and only for the caller.
