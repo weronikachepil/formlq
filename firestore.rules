@@ -251,9 +251,11 @@ service cloud.firestore {
         resource.data.tutorId == request.auth.uid || resource.data.usedBy == request.auth.uid
       );
       allow create: if isEditor();
-      // Claim: only an unused code, only for yourself, only the claim fields.
+      // Claim: only an unused code, only for yourself, only the claim fields, and not a code
+      // from your own pack (a teacher buys personal access separately).
       allow update: if isAuth()
         && resource.data.usedBy == null
+        && resource.data.tutorId != request.auth.uid
         && request.resource.data.usedBy == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["usedBy", "usedName", "usedAt"]);
       allow delete: if isEditor();
