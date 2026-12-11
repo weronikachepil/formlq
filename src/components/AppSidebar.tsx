@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import {
   Home,
   FileText,
-  History,
+  TrendingUp,
   ShieldCheck,
   Lightbulb,
   Users,
@@ -47,7 +47,7 @@ export const NAV: NavLink[] = [
   { icon: ClipboardCheck, href: "/dashboard/homework", label: "Домашні", studentOnly: true, withTutor: true },
   { icon: CalendarDays, href: "/dashboard/calendar", label: "Календар", studentOnly: true, withTutor: true },
   { icon: Presentation, href: "/dashboard/boards", label: "Дошки", studentOnly: true },
-  { icon: History, href: "/dashboard/history", label: "Історія" },
+  { icon: TrendingUp, href: "/dashboard/history", label: "Успішність" },
 ];
 
 export const TUTOR_NAV: NavLink[] = [
