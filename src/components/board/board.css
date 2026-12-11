@@ -3157,3 +3157,72 @@ html.dark .mathboard .bd-insp.top .bd-hint-short {
     border-radius: 18px;
   }
 }
+
+/* ================= Tablet: compact tool column and bottom bar ================= */
+/* View switches: inline on wide mouse screens, folded into ⋯ on tablets and narrow windows. */
+.mathboard .bd-bottom-inline,
+.mathboard .bd-bottom-keep {
+  display: contents;
+}
+.mathboard .bd-bottom-more {
+  display: none;
+}
+.mathboard .bd-bottom .bd-menu.bd-drop-up {
+  top: auto;
+  bottom: calc(100% + 10px);
+  left: auto;
+  right: -8px;
+  width: 250px;
+}
+@media (pointer: coarse), (max-width: 1250px) {
+  .mathboard .bd-bottom-inline {
+    display: none;
+  }
+  .mathboard .bd-bottom-more {
+    display: inline-flex;
+  }
+}
+/* Tool column on touch: buttons keep their 44px tap size, the frame around them shrinks. */
+@media (pointer: coarse) and (min-width: 761px) {
+  .mathboard .bd-tools {
+    padding: 4px;
+    gap: 0;
+  }
+  .mathboard .bd-tools i.sep {
+    margin: 3px 8px;
+  }
+  .mathboard .bd-menus {
+    left: 70px;
+  }
+}
+/* The bottom bar is about 380px wide now, so the sheets start right after it. */
+@media (max-width: 1250px) and (min-width: 761px) {
+  .mathboard .bd-pages {
+    left: 404px;
+    max-width: calc(100% - 418px);
+  }
+}
+/* Fold the tool column: the button is offered on touch screens only (a mouse screen has room). */
+.mathboard .bd-tools .bd-fold-only {
+  display: none;
+}
+@media (pointer: coarse) {
+  .mathboard .bd-tools .bd-fold-only {
+    display: grid;
+  }
+  .mathboard .bd-tools i.sep.bd-fold-only {
+    display: block;
+  }
+}
+.mathboard .bd-fold {
+  color: var(--mb-muted);
+}
+/* Phones: the column is a row at the bottom, so the chevrons turn sideways. */
+@media (max-width: 760px) {
+  .mathboard .bd-fold svg {
+    transform: rotate(-90deg);
+  }
+  .mathboard .bd-tools.folded {
+    right: auto;
+  }
+}
