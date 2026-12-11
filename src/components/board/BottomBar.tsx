@@ -1,15 +1,76 @@
 "use client";
 
-import { IconBtn } from "./controls";
+import { IconBtn, MenuItem } from "./controls";
 import { GRID_NAMES } from "./constants";
+import type { MenuControl } from "./menu";
 import { useBoard } from "./useBoard";
 
-/** Bottom-left bar: undo/redo, zoom, grid, snap, keep tool. */
-export function BottomBar() {
+interface Toggle {
+  icon: string;
+  /** Short name for the ⋯ menu row. */
+  label: string;
+  /** Tooltip of the inline button. */
+  title: string;
+  active: boolean;
+  onClick: () => void;
+}
+
+/**
+ * Bottom-left bar: undo/redo and zoom always; the view switches (sheet, grid, snap, stylus, keep
+ * tool) sit inline on wide mouse screens and fold into a ⋯ menu on tablets (see board.css).
+ */
+export function BottomBar({ mc }: { mc: MenuControl }) {
   const { st, b } = useBoard();
+  const { menu, toggle } = mc;
   const edit = st.canEdit;
   const grid = st.prefs.grid;
   const paper = !!st.pages.find((p) => p.id === st.page)?.paper;
+
+  const toggles: Toggle[] = [];
+  if (st.isOwner && edit)
+    toggles.push({
+      icon: "paper",
+      label: paper ? "Аркуш зошита" : "Нескінченна дошка",
+      title: paper ? "Аркуш як сторінка зошита (натисніть — нескінченна дошка)" : "Зробити аркуш сторінкою зошита",
+      active: paper,
+      onClick: () => b()?.setPaper(!paper),
+    });
+  toggles.push({
+    icon: grid === "dots" ? "grid_dots" : "grid",
+    label: "Сітка: " + GRID_NAMES[grid],
+    title: "Сітка: " + GRID_NAMES[grid] + " (натисніть, щоб змінити)",
+    active: grid !== "none",
+    onClick: () => b()?.setPrefs({ grid: grid === "squares" ? "dots" : grid === "dots" ? "none" : "squares" }),
+  });
+  if (edit)
+    toggles.push(
+      {
+        icon: "magnet",
+        label: "Прилипання до сітки",
+        title: "Прилипання до сітки",
+        active: st.prefs.snap,
+        onClick: () => b()?.setPrefs({ snap: !st.prefs.snap }),
+      },
+      {
+        icon: "stylus",
+        label: "Малювати лише стилусом",
+        title: st.prefs.stylusOnly
+          ? "Малює лише стилус, палець рухає дошку (натисніть, щоб малювати й пальцем)"
+          : "Малювати лише стилусом, а пальцем рухати дошку",
+        active: st.prefs.stylusOnly,
+        onClick: () => b()?.setPrefs({ stylusOnly: !st.prefs.stylusOnly }),
+      },
+      {
+        icon: "pin",
+        label: "Залишати інструмент",
+        title: "Залишати інструмент після малювання",
+        active: st.prefs.keep,
+        onClick: () => b()?.setPrefs({ keep: !st.prefs.keep }),
+      },
+    );
+  // A single switch (viewers: just the grid) stays a button: a menu for one item is a wasted tap.
+  const fold = toggles.length > 1;
+
   return (
     <div className="bd-bottom">
       {edit && (
@@ -30,51 +91,22 @@ export function BottomBar() {
         onClick={() => b()?.zoomToFit()}
       />
       <i className="sep v" />
-      {st.isOwner && edit && (
-        <IconBtn
-          name="paper"
-          title={paper ? "Аркуш як сторінка зошита (натисніть — нескінченна дошка)" : "Зробити аркуш сторінкою зошита"}
-          toggle
-          active={paper}
-          onClick={() => b()?.setPaper(!paper)}
-        />
-      )}
-      <IconBtn
-        name={grid === "dots" ? "grid_dots" : "grid"}
-        title={"Сітка: " + GRID_NAMES[grid] + " (натисніть, щоб змінити)"}
-        active={grid !== "none"}
-        onClick={() => b()?.setPrefs({ grid: grid === "squares" ? "dots" : grid === "dots" ? "none" : "squares" })}
-      />
-      {edit && (
-        <IconBtn
-          name="magnet"
-          title="Прилипання до сітки"
-          toggle
-          active={st.prefs.snap}
-          onClick={() => b()?.setPrefs({ snap: !st.prefs.snap })}
-        />
-      )}
-      {edit && (
-        <IconBtn
-          name="stylus"
-          title={
-            st.prefs.stylusOnly
-              ? "Малює лише стилус, палець рухає дошку (натисніть, щоб малювати й пальцем)"
-              : "Малювати лише стилусом, а пальцем рухати дошку"
-          }
-          toggle
-          active={st.prefs.stylusOnly}
-          onClick={() => b()?.setPrefs({ stylusOnly: !st.prefs.stylusOnly })}
-        />
-      )}
-      {edit && (
-        <IconBtn
-          name="pin"
-          title="Залишати інструмент після малювання"
-          toggle
-          active={st.prefs.keep}
-          onClick={() => b()?.setPrefs({ keep: !st.prefs.keep })}
-        />
+      <span className={fold ? "bd-bottom-inline" : "bd-bottom-keep"}>
+        {toggles.map((t) => (
+          <IconBtn key={t.icon} name={t.icon} title={t.title} toggle active={t.active} onClick={t.onClick} />
+        ))}
+      </span>
+      {fold && (
+        <span className="bd-drop-wrap bd-bottom-more">
+          <IconBtn name="more" title="Вигляд і налаштування" menu active={menu === "view"} onClick={() => toggle("view")} />
+          {menu === "view" && (
+            <div className="bd-menu bd-drop bd-drop-up" role="menu">
+              {toggles.map((t) => (
+                <MenuItem key={t.icon} icon={t.icon} title={t.label} active={t.active} onClick={t.onClick} />
+              ))}
+            </div>
+          )}
+        </span>
       )}
     </div>
   );

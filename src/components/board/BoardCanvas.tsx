@@ -187,7 +187,7 @@ export function BoardCanvas({ boardId, user, isOwner, createSync }: BoardCanvasP
             {dialog?.kind === "testLibrary" && <TestLibraryDialog onClose={closeDialog} />}
             {dialog?.kind === "results" && <QuizResultsDialog onClose={closeDialog} />}
 
-            <BottomBar />
+            <BottomBar mc={mc} />
             {st.canEdit && <Inspector />}
           </BoardContext.Provider>
         )}
