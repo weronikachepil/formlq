@@ -12,6 +12,7 @@ import {
   CalendarDays,
   Wallet,
   Presentation,
+  Target,
   Bug,
   Heart,
   Timer,
@@ -42,6 +43,8 @@ type NavLink = {
   catalog?: boolean;
   /** Teachers only: editors manage the same thing in the admin area. */
   teacherOnly?: boolean;
+  /** A student item editors see too (to check what students get). */
+  editorToo?: boolean;
   /** Only for students who have a teacher (homework, lessons). */
   withTutor?: boolean;
 };
@@ -49,6 +52,7 @@ type NavLink = {
 export const NAV: NavLink[] = [
   { icon: Home, href: "/dashboard", label: "Головна" },
   { icon: FileText, href: "/dashboard/tests", label: "Тести", catalog: true },
+  { icon: Target, href: "/dashboard/topics", label: "Підготовка НМТ", studentOnly: true, editorToo: true },
   { icon: ClipboardCheck, href: "/dashboard/homework", label: "Домашні", studentOnly: true, withTutor: true },
   { icon: CalendarDays, href: "/dashboard/calendar", label: "Календар", studentOnly: true, withTutor: true },
   { icon: Presentation, href: "/dashboard/boards", label: "Дошки", studentOnly: true },
@@ -77,7 +81,9 @@ export const ADMIN_NAV: NavLink[] = [
 export function navFor(role: UserRole | null | undefined, hasTutor?: boolean): NavLink[] {
   // While unknown (`undefined`) keep everything, so real students don't see items pop in.
   if (!canTutor(role)) return NAV.filter((l) => !(l.withTutor && hasTutor === false));
-  return NAV.filter((l) => !l.studentOnly && !(l.catalog && !isEditor(role)));
+  return NAV.filter(
+    (l) => (!l.studentOnly || (l.editorToo && isEditor(role))) && !(l.catalog && !isEditor(role)),
+  );
 }
 
 /** The teacher's section for this role (editors skip what the admin area covers). */

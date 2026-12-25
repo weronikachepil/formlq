@@ -11,7 +11,7 @@ const noop = () => () => {};
 
 /** True while the calendar is promoted (until 7 Jan, Kyiv). Server render assumes yes. */
 function usePromo() {
-  return useSyncExternalStore(noop, () => adventPromoActive(), () => true);
+  return useSyncExternalStore(noop, () => adventPromoActive(), () => adventPromoActive());
 }
 
 /** Festive strip above the landing nav. Styled by ./advent-promo.css (scoped under .landing). */

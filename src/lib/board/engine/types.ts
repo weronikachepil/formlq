@@ -920,6 +920,8 @@ export interface BoardPrefs {
   pressure: boolean;
   /** The eraser removes only the part of a stroke it passes over (else whole strokes). */
   eraseParts: boolean;
+  /** A two-finger tap undoes, a three-finger tap redoes (off by default: easy to hit by accident). */
+  fingerUndo: boolean;
   /** Favourite pens (colour + width), picked with one tap or keys 1–5. */
   pens: PenPreset[];
 }

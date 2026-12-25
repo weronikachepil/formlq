@@ -166,6 +166,25 @@ html:has(.landing) { scroll-behavior: smooth; }
 .landing .badge.bad { background: #ffe5e5; color: #c92a2a; }
 .landing .sc-hint { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
 
+
+/* ---------- НМТ prep: the real number map ---------- */
+.landing .nmt-split { align-items: start; }
+.landing .nmt-map { padding: 22px; box-shadow: var(--shadow); }
+.landing .nmt-map-title { margin: 0 0 14px; font: 700 16px var(--head); }
+.landing .nmt-group + .nmt-group { margin-top: 14px; }
+.landing .nmt-group-head { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.landing .nmt-group-head span { margin-left: 6px; padding: 2px 7px; border-radius: 6px; background: var(--lav-soft); color: var(--ink); font-size: 12px; font-weight: 700; }
+.landing .nmt-cells { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.landing .nmt-cells li { display: grid; grid-template-columns: 26px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 7px 9px; border-radius: 10px; background: var(--soft); }
+.landing .nmt-cells b { grid-row: span 2; height: 26px; border-radius: 7px; display: grid; place-items: center; background: var(--ink); color: #fff; font: 700 12px var(--body); }
+.landing .nmt-cell-name { font-size: 13px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.landing .nmt-freq { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.landing .nmt-freq.always { color: #2b8a3e; }
+.landing .nmt-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 40px; margin-top: 56px; margin-bottom: 0; }
+.landing .nmt-stats > div { padding: 18px 0 0; border-top: 1px solid var(--line); }
+.landing .nmt-stats dt { font: 700 34px/1 var(--head); letter-spacing: -.03em; }
+.landing .nmt-stats dd { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+
 /* ---------- ticks ---------- */
 .landing .ticks { list-style: none; padding: 0; margin: 24px 0 28px; display: grid; gap: 12px; }
 .landing .ticks li { display: flex; gap: 12px; align-items: flex-start; font-weight: 500; font-size: 15px; }
@@ -243,6 +262,7 @@ html:has(.landing) { scroll-behavior: smooth; }
   .landing #faq .wrap { gap: 32px; }
   .landing .faq-head { position: static; }
   .landing .plates { grid-template-columns: 1fr; max-width: 520px; }
+  .landing .nmt-stats { grid-template-columns: 1fr 1fr; gap: 24px 32px; }
 }
 @media (max-width: 620px) {
   .landing section { padding: 56px 0; }
@@ -265,6 +285,8 @@ html:has(.landing) { scroll-behavior: smooth; }
   .landing .lg-field input { font-size: 18px; }
   .landing .final .cta .btn { flex: 1 1 200px; }
   .landing details p { padding-right: 0; }
+  .landing .nmt-cells { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .landing .nmt-map { padding: 16px; }
 }
 @media (pointer: coarse) {
   .landing .lg-chip { min-height: 44px; }

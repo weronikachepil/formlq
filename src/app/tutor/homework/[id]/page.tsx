@@ -9,6 +9,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { getResult, updateResult, TestResult } from "@/lib/tests";
 import { getHomework, deleteHomework, setHomeworkDue, subscribeHomework, Homework } from "@/lib/tutor";
 import { TaskReview } from "@/components/homework/TaskReview";
+import { nmtSection, nmtTopic } from "@/lib/nmt-topics";
 import { DueEditor } from "@/components/homework/DueEditor";
 import { ResultsView } from "@/components/exam/ResultsView";
 import { SpinnerPage } from "@/components/ui/spinner";
@@ -96,6 +97,9 @@ export default function TutorHomeworkReviewPage() {
   const facts = [
     total ? pluralize(total, PLURAL.question) : null,
     homework.durationMinutes ? `${homework.durationMinutes} хв` : null,
+    homework.source === "topic" && homework.topic
+      ? `тема НМТ: ${nmtTopic(homework.topic.id)?.name ?? nmtSection(homework.topic.id)?.name ?? "—"} · ${homework.topic.count} завдань`
+      : null,
     isTask ? (homework.maxScore ? `своє завдання · оцінка з ${homework.maxScore}` : "своє завдання · без балу") : null,
     homework.assignId && homework.groupName ? `група «${homework.groupName}»` : null,
   ].filter(Boolean);
@@ -159,7 +163,9 @@ export default function TutorHomeworkReviewPage() {
         </div>
       </div>
 
-      {isTask ? (
+      {homework.source === "topic" ? (
+        <TopicHomeworkResult hw={homework} />
+      ) : isTask ? (
         <TaskReview key={homework.review?.reviewedAt?.toMillis() ?? 0} hw={homework} />
       ) : homework.status !== "completed" || !result ? (
         // Not done yet: one calm card saying how far the student got.
@@ -200,6 +206,36 @@ export default function TutorHomeworkReviewPage() {
         onConfirm={handleDelete}
         onCancel={() => setConfirmDelete(false)}
       />
+    </div>
+  );
+}
+
+/** A topic series: how it went (the questions are the platform's bank, not shown here). */
+function TopicHomeworkResult({ hw }: { hw: Homework }) {
+  const r = hw.practiceResult;
+  const pct = r && r.total ? Math.round((r.correct / r.total) * 100) : 0;
+  return (
+    <div className="rounded-[18px] bg-card p-5 sm:p-6">
+      {r ? (
+        <div className="flex items-center gap-4">
+          <span className="font-heading text-3xl font-bold tabular-nums">
+            {r.correct}
+            <span className="text-lg text-muted-foreground"> / {r.total}</span>
+          </span>
+          <div>
+            <p className="font-semibold">Правильно {pct}%</p>
+            <p className="text-sm text-muted-foreground">
+              Здано {r.finishedAt.toDate().toLocaleString("uk", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}.
+              Прогрес по всіх темах — у кабінеті учня.
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          <p className="font-semibold">{hw.status === "in_progress" ? "Учень розв’язує серію" : "Учень ще не починав"}</p>
+          <p className="mt-1 text-sm text-muted-foreground">Результат з’явиться тут, щойно учень закінчить серію.</p>
+        </>
+      )}
     </div>
   );
 }

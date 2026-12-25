@@ -4,6 +4,7 @@ import { landingFontVariables } from "./fonts";
 import { LandingNav } from "./LandingNav";
 import { Hero } from "./Hero";
 import { TestsSection } from "./TestsSection";
+import { NmtSection } from "./NmtSection";
 import { Features } from "./Features";
 import { Teachers } from "./Teachers";
 import { Faq } from "./Faq";
@@ -19,6 +20,7 @@ export function Landing() {
       <LandingNav />
       <Hero />
       <TestsSection />
+      <NmtSection />
       <Features />
       <Teachers />
       <Faq />

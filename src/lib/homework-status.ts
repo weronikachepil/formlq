@@ -77,9 +77,13 @@ export function taskScorePct(hw: Pick<Homework, "review" | "maxScore" | "status"
  * the tutor's check, was sent back, or got its score.
  */
 export function homeworkStatusMeta(
-  hw: Pick<Homework, "status" | "source" | "submission" | "review" | "maxScore">,
+  hw: Pick<Homework, "status" | "source" | "submission" | "review" | "maxScore" | "practiceResult">,
   audience: HomeworkAudience,
 ): StatusMeta {
+  if (hw.source === "topic" && hw.status === "completed" && hw.practiceResult) {
+    const { correct, total } = hw.practiceResult;
+    return { label: `${correct} / ${total}`, Icon: CheckCircle2, cls: TONE.completed };
+  }
   if (hw.source === "task") {
     const st = taskState(hw);
     if (st === "submitted")

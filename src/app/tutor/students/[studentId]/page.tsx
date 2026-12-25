@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { StudentTopicsCard } from "@/components/topics/StudentTopicsCard";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardPlus } from "lucide-react";
@@ -238,8 +239,9 @@ export default function TutorStudentCabinetPage() {
           )}
         </div>
 
-        <div className="lg:sticky lg:top-20">
+        <div className="space-y-5 lg:sticky lg:top-20">
           <StudentLessons lessons={lessons} now={now} />
+          <StudentTopicsCard studentId={studentId} />
         </div>
       </div>
     </div>

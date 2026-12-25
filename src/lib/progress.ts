@@ -76,11 +76,13 @@ export function homeworkDiscipline(list: Homework[], results: TestResult[], now:
     }
     const r = hw.resultId ? byId.get(hw.resultId) : undefined;
     // A written task is handed in on «Здати»; a test when its attempt is saved.
-    const done = hw.submission?.submittedAt?.toMillis() ?? r?.completedAt?.toMillis();
+    const done =
+      hw.submission?.submittedAt?.toMillis() ?? hw.practiceResult?.finishedAt?.toMillis() ?? r?.completedAt?.toMillis();
     const due = hw.dueAt?.toMillis();
     if (done !== undefined && due !== undefined && done > due) d.late++;
     else d.onTime++;
     if (r && r.maxRaw > 0) pcts.push((r.rawScore / r.maxRaw) * 100);
+    if (hw.practiceResult?.total) pcts.push((hw.practiceResult.correct / hw.practiceResult.total) * 100);
     const taskPct = taskScorePct(hw);
     if (taskPct !== null) pcts.push(taskPct);
   }

@@ -52,6 +52,11 @@ export default function HomeworkRunnerPage() {
         router.replace("/dashboard/homework");
         return;
       }
+      // A topic series runs on the topic's own page.
+      if (hw.source === "topic" && hw.topic) {
+        router.replace(`/dashboard/topics/${hw.topic.id}?hw=${hw.id}`);
+        return;
+      }
       setHomework(hw);
       // A written task has no runner: the page below shows it (kept live).
       if (hw.source === "task") {

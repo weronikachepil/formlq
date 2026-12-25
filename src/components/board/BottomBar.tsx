@@ -74,6 +74,15 @@ export function BottomBar({ mc }: { mc: MenuControl }) {
         onClick: () => b()?.setPrefs({ stylusOnly: !st.prefs.stylusOnly }),
       },
       {
+        icon: "undo",
+        label: "Скасування пальцями",
+        title: st.prefs.fingerUndo
+          ? "Дотик двома пальцями скасовує, трьома — повторює (натисніть, щоб вимкнути)"
+          : "Скасовувати дотиком двох пальців, повторювати — трьох",
+        active: st.prefs.fingerUndo,
+        onClick: () => b()?.setPrefs({ fingerUndo: !st.prefs.fingerUndo }),
+      },
+      {
         icon: "pin",
         label: "Залишати інструмент",
         title: "Залишати інструмент після малювання",
@@ -88,8 +97,8 @@ export function BottomBar({ mc }: { mc: MenuControl }) {
     <div ref={ref} className="bd-bottom">
       {edit && (
         <>
-          <IconBtn name="undo" title="Скасувати (Ctrl+Z · дотик двома пальцями)" disabled={!st.canUndo} onClick={() => b()?.undo()} />
-          <IconBtn name="redo" title="Повторити (Ctrl+Y · дотик трьома пальцями)" disabled={!st.canRedo} onClick={() => b()?.redo()} />
+          <IconBtn name="undo" title={st.prefs.fingerUndo ? "Скасувати (Ctrl+Z · дотик двома пальцями)" : "Скасувати (Ctrl+Z)"} disabled={!st.canUndo} onClick={() => b()?.undo()} />
+          <IconBtn name="redo" title={st.prefs.fingerUndo ? "Повторити (Ctrl+Y · дотик трьома пальцями)" : "Повторити (Ctrl+Y)"} disabled={!st.canRedo} onClick={() => b()?.redo()} />
           <i className="sep v" />
         </>
       )}

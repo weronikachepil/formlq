@@ -2,7 +2,8 @@
 
 import { X } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
-import { Select, SelectItem } from "@/components/ui/select";
+import { Select, SelectItem, SelectLabel } from "@/components/ui/select";
+import { NMT_SECTIONS, topicsOf } from "@/lib/nmt-topics";
 import { cn } from "@/lib/utils";
 import {
   DIFF_LABEL,
@@ -16,6 +17,8 @@ import {
 
 export interface QuestionFilterState {
   topic: string;
+  /** НМТ topic: "all", "none" (untagged — to sort them out) or a topic id. */
+  subtopic: string;
   difficulty: number | null;
   status: "all" | QuestionStatus;
   type: "all" | QuestionType;
@@ -24,6 +27,7 @@ export interface QuestionFilterState {
 
 export const EMPTY_FILTERS: QuestionFilterState = {
   topic: "all",
+  subtopic: "all",
   difficulty: null,
   status: "all",
   type: "all",
@@ -33,6 +37,7 @@ export const EMPTY_FILTERS: QuestionFilterState = {
 export function hasActiveFilters(f: QuestionFilterState): boolean {
   return (
     f.topic !== "all" ||
+    f.subtopic !== "all" ||
     f.status !== "all" ||
     f.type !== "all" ||
     f.difficulty !== null ||
@@ -45,6 +50,8 @@ interface QuestionFiltersProps {
   onChange: (patch: Partial<QuestionFilterState>) => void;
   onReset: () => void;
   topics: { id: string; icon: string; name: string; count: number }[];
+  /** Questions without an НМТ topic yet. */
+  untagged?: number;
   /** Trailing toolbar actions (compare controls). */
   children?: React.ReactNode;
 }
@@ -54,6 +61,7 @@ export function QuestionFilters({
   onChange,
   onReset,
   topics,
+  untagged,
   children,
 }: QuestionFiltersProps) {
   return (
@@ -72,6 +80,21 @@ export function QuestionFilters({
           <SelectItem key={t.id} value={t.id}>
             {t.icon} {t.name} ({t.count})
           </SelectItem>
+        ))}
+      </Select>
+
+      <Select value={value.subtopic} onValueChange={(subtopic) => onChange({ subtopic })}>
+        <SelectItem value="all">Усі теми НМТ</SelectItem>
+        <SelectItem value="none">Без теми НМТ{untagged !== undefined ? ` (${untagged})` : ""}</SelectItem>
+        {NMT_SECTIONS.map((s) => (
+          <div key={s.id}>
+            <SelectLabel>{s.name}</SelectLabel>
+            {topicsOf(s.id).map((t) => (
+              <SelectItem key={t.id} value={t.id}>
+                {t.name}
+              </SelectItem>
+            ))}
+          </div>
         ))}
       </Select>
 

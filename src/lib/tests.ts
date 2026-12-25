@@ -17,6 +17,7 @@ import {
 } from "firebase/firestore";
 import { docsOf } from "@/lib/firestore-helpers";
 import { db } from "@/lib/firebase";
+import type { Figure } from "@/lib/figures/types";
 
 export interface QuestionOption {
   id: string;
@@ -106,10 +107,16 @@ export type TestQuestion =
 
 type BankMeta = {
   topicId: string;
+  /** НМТ practice topic (lib/nmt-topics.ts); untagged questions only show up in section practice. */
+  subtopicId?: string;
   difficulty: 1 | 2 | 3 | 4 | 5;
   status?: "draft" | "approved" | "rejected";
   reviewNote?: string;
   dailyOrder?: number;
+  /** Drawn figure (built-in НМТ tasks; lib/figures). Bank questions use imageUrl instead. */
+  figure?: Figure;
+  /** Pictures as answer options, by option id (built-in НМТ tasks). */
+  optionFigures?: Record<string, Figure>;
 };
 
 export type BankMCQQuestion = Omit<MCQQuestion, "points" | "order"> & BankMeta;
@@ -132,10 +139,13 @@ export function bankToTestQuestion(
 ): TestQuestion {
   const {
     topicId: _t,
+    subtopicId: _st,
     difficulty: _d,
     status: _s,
     reviewNote: _r,
     dailyOrder: _o,
+    figure: _f,
+    optionFigures: _of,
     ...rest
   } = bq as BankQuestion & { dailyOrder?: number };
   return { ...rest, points: DEFAULT_POINTS[rest.type], order } as TestQuestion;

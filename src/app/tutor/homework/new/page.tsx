@@ -26,7 +26,8 @@ import { getAllQuestions } from "@/lib/questions";
 import { uploadPdf } from "@/lib/storage";
 import { TOPICS } from "@/lib/topics";
 import { MathText } from "@/components/MathText";
-import { Select, SelectItem } from "@/components/ui/select";
+import { Select, SelectItem, SelectLabel } from "@/components/ui/select";
+import { NMT_SECTIONS, nmtSection, nmtTopic, topicsOf } from "@/lib/nmt-topics";
 import { Button } from "@/components/ui/button";
 import { SpinnerPage } from "@/components/ui/spinner";
 import { TestPicker } from "@/components/TestPicker";
@@ -35,7 +36,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SearchInput } from "@/components/ui/search-input";
 import { TextInput } from "@/components/ui/text-field";
 import { cn } from "@/lib/utils";
-import { FileText, Library, Check, Loader2, FileUp, X, Camera } from "lucide-react";
+import { FileText, Library, Check, Loader2, FileUp, X, Camera, Target } from "lucide-react";
 import { TaskFields } from "@/components/homework/TaskFields";
 import { useTeacherGiftTests } from "@/components/advent/AdventGiftTests";
 
@@ -65,9 +66,13 @@ export default function NewHomeworkPage() {
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [due, setDue] = useState(""); // datetime-local string
-  const [source, setSource] = useState<"test" | "custom" | "task">(() =>
-    params.get("kind") === "task" ? "task" : "test",
-  );
+  const [source, setSource] = useState<"test" | "custom" | "task" | "topic">(() => {
+    const k = params.get("kind");
+    return k === "task" || k === "topic" ? k : "test";
+  });
+  // source "topic": an НМТ topic (or a whole section) and the series length.
+  const [nmtId, setNmtId] = useState(() => params.get("topic") ?? "");
+  const [nmtCount, setNmtCount] = useState(10);
   // source "task": a written assignment handed in as photos.
   const [taskText, setTaskText] = useState("");
   const [taskImages, setTaskImages] = useState<string[]>([]);
@@ -191,6 +196,7 @@ export default function NewHomeworkPage() {
   function hasContentFor() {
     if (source === "test") return !!testId;
     if (source === "task") return !!taskText.trim() || taskImages.length > 0;
+    if (source === "topic") return !!nmtId;
     return customQuestions.length > 0;
   }
 
@@ -219,6 +225,15 @@ export default function NewHomeworkPage() {
           scoreTable: selectedTest.scoreTable,
           scaleType: selectedTest.scaleType ?? "nmt",
           durationMinutes: selectedTest.durationMinutes ?? 150,
+        };
+      } else if (source === "topic") {
+        payload = {
+          ...base,
+          source: "topic",
+          topic: { id: nmtId, count: nmtCount },
+          scoreTable: [],
+          scaleType: "custom",
+          durationMinutes: 0,
         };
       } else if (source === "task") {
         payload = {
@@ -267,7 +282,8 @@ export default function NewHomeworkPage() {
   const hasContent = hasContentFor();
   const hasRecipient = !!studentId || groupMembers.length > 0;
   const missing = [
-    !hasContent && (source === "test" ? "тест" : source === "task" ? "умова" : "завдання з банку"),
+    !hasContent &&
+      (source === "test" ? "тест" : source === "task" ? "умова" : source === "topic" ? "тема" : "завдання з банку"),
     !hasRecipient && (groups.length ? "учень або група" : "учень"),
     !title.trim() && "назва",
   ].filter(Boolean) as string[];
@@ -320,7 +336,13 @@ export default function NewHomeworkPage() {
   const studentName = students.find((s) => s.studentId === studentId)?.studentName;
   const questionCount = source === "test" ? (selectedTest?.questions.length ?? 0) : customQuestions.length;
   const contentRows: { label: string; value: string | null }[] =
-    source === "task"
+    source === "topic"
+      ? [
+          { label: "Що", value: nmtLabel(nmtId) },
+          { label: "Назва для учня", value: title.trim() || null },
+          { label: "Завдань у серії", value: String(nmtCount) },
+        ]
+      : source === "task"
       ? [
           { label: "Що", value: "Своє завдання — здає фото" },
           { label: "Назва для учня", value: title.trim() || null },
@@ -359,13 +381,66 @@ export default function NewHomeworkPage() {
       <Step n={1} done={hasContent && !!title.trim()} title="Що задати">
         <div role="tablist" className="flex w-fit max-w-full flex-wrap gap-1 p-1 rounded-[12px] bg-muted/60">
           <SourceTab active={source === "test"} onClick={() => setSource("test")} Icon={FileText} label="Готовий тест" />
+          <SourceTab active={source === "topic"} onClick={() => setSource("topic")} Icon={Target} label="Тема НМТ" />
           <SourceTab active={source === "task"} onClick={() => setSource("task")} Icon={Camera} label="Своє завдання" />
           {editor && (
             <SourceTab active={source === "custom"} onClick={() => setSource("custom")} Icon={Library} label="З банку завдань" />
           )}
         </div>
 
-        {source === "task" ? (
+        {source === "topic" ? (
+          <div className="space-y-3">
+            <Field label="Тема">
+              <Select
+                value={nmtId}
+                onValueChange={(v) => {
+                  setNmtId(v);
+                  const prev = nmtLabel(nmtId);
+                  if (v && (!title.trim() || title === `НМТ: ${prev}`)) setTitle(`НМТ: ${nmtLabel(v)}`);
+                }}
+                className="w-full"
+              >
+                <SelectItem value="">Оберіть тему...</SelectItem>
+                {NMT_SECTIONS.map((s) => (
+                  <div key={s.id}>
+                    <SelectLabel>{s.name}</SelectLabel>
+                    {topicsOf(s.id).map((t) => (
+                      <SelectItem key={t.id} value={t.id}>
+                        {t.name}
+                      </SelectItem>
+                    ))}
+                    <SelectItem value={s.id}>Увесь розділ (змішано)</SelectItem>
+                  </div>
+                ))}
+              </Select>
+            </Field>
+            <div className="space-y-1.5">
+              <span className="px-1 text-xs font-semibold text-muted-foreground">Завдань у серії</span>
+              <div className="flex gap-1.5">
+                {[5, 10, 15, 20].map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    aria-pressed={nmtCount === n}
+                    onClick={() => setNmtCount(n)}
+                    className={cn(
+                      "h-8 min-w-11 rounded-[8px] border px-3 text-sm font-medium tabular-nums transition-colors",
+                      nmtCount === n
+                        ? "border-foreground bg-foreground text-background"
+                        : "border-border/60 text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+              <p className="px-1 text-[11px] text-muted-foreground">
+                Учень бачить теорію теми й розв&apos;язує серію з миттєвою перевіркою; ви отримаєте результат. Якщо в темі
+                менше завдань, серія буде коротшою.
+              </p>
+            </div>
+          </div>
+        ) : source === "task" ? (
           <TaskFields
             text={taskText}
             onText={setTaskText}
@@ -590,6 +665,14 @@ export default function NewHomeworkPage() {
     </aside>
     </div>
   );
+}
+
+/** "Похідна, дотична" or "Функції — увесь розділ"; null for nothing picked. */
+function nmtLabel(id: string): string | null {
+  const t = nmtTopic(id);
+  if (t) return t.name;
+  const s = nmtSection(id);
+  return s ? `${s.name} — увесь розділ` : null;
 }
 
 /** One numbered step of the form; the number turns into a check once it's filled. */

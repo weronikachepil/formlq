@@ -418,7 +418,7 @@ export class MathBoard {
   sel = new Set<string>();
   tool = "select";
   style: DrawStyle = { c: "#1d1b2e", s: 4, f: null, dash: false, fs: 28, mfs: 36, ff: "comfortaa", b: false, i: false, hc: "#ffd43b", hs: 24 };
-  prefs: BoardPrefs = { grid: "squares", snap: false, keep: false, recognize: true, stylusOnly: false, eraser: 10, pressure: true, eraseParts: true, pens: DEFAULT_PENS, ...loadPrefs() };
+  prefs: BoardPrefs = { grid: "squares", snap: false, keep: false, recognize: true, stylusOnly: false, eraser: 10, pressure: true, eraseParts: true, fingerUndo: false, pens: DEFAULT_PENS, ...loadPrefs() };
   baseCanEdit: boolean;
   uid: string;
   protect = true;
@@ -2726,7 +2726,7 @@ export class MathBoard {
       // long hold makes it a pinch.
       const pts = [...this.pointers.values()];
       this.twoTap =
-        this.canEdit && pts.every((q) => q.type === "touch") && now - Math.min(...pts.map((q) => q.t)) < TWO_TAP_MS
+        this.canEdit && this.prefs.fingerUndo && pts.every((q) => q.type === "touch") && now - Math.min(...pts.map((q) => q.t)) < TWO_TAP_MS
           ? { t: now, n: 2 }
           : null;
       if (this.followLocked()) return;

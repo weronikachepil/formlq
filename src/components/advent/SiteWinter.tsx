@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { adventPromoActive } from "@/lib/advent";
+import { winterActive } from "@/lib/advent";
 import "./site-winter.css";
 
 /**
@@ -40,7 +40,7 @@ function writeSnow(on: boolean) {
 const noop = () => () => {};
 
 function useSeason() {
-  return useSyncExternalStore(noop, () => adventPromoActive(), () => false);
+  return useSyncExternalStore(noop, () => winterActive(), () => false);
 }
 
 export function SiteWinter() {

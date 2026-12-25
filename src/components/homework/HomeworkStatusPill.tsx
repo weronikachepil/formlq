@@ -10,7 +10,7 @@ interface HomeworkStatusPillProps {
   /** Overdue: says so (and by how long) instead of «Призначено», which would contradict it. */
   overdueLabel?: string;
   /** The homework itself: written tasks then show «Чекає перевірки» / their score. */
-  hw?: Pick<Homework, "status" | "source" | "submission" | "review" | "maxScore">;
+  hw?: Pick<Homework, "status" | "source" | "submission" | "review" | "maxScore" | "practiceResult">;
 }
 
 /** Colored status chip; the label collapses to icon-only on mobile. */

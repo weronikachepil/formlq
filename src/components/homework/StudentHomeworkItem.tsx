@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, Camera, CalendarClock, CheckCircle2, FileText, GraduationCap, Hourglass } from "lucide-react";
+import { ArrowRight, Camera, Target, CalendarClock, CheckCircle2, FileText, GraduationCap, Hourglass } from "lucide-react";
 import type { Homework } from "@/lib/tutor";
 import { formatDueCountdown, taskState } from "@/lib/homework-status";
 import { isExamFailed, maxScaledScore, type TestResult } from "@/lib/tests";
@@ -71,7 +71,7 @@ function TaskScoreChip({ score, max }: { score: number | null; max: number }) {
 export function StudentHomeworkItem({ hw, now, result, showTutor, overdue, mistakes }: StudentHomeworkItemProps) {
   const done = hw.status === "completed";
   const task = hw.source === "task" ? taskState(hw) : null;
-  const handedIn = hw.submission?.submittedAt ?? result?.completedAt;
+  const handedIn = hw.submission?.submittedAt ?? hw.practiceResult?.finishedAt ?? result?.completedAt;
   const due = hw.dueAt?.toMillis();
   const when = done
     ? handedIn
@@ -96,6 +96,14 @@ export function StudentHomeworkItem({ hw, now, result, showTutor, overdue, mista
       <div className="flex-1 min-w-0">
         <p className="flex items-center gap-1.5 min-w-0">
           <span className="text-sm font-semibold truncate">{hw.title}</span>
+          {hw.source === "topic" && (
+            <span
+              title="Серія задач з теми НМТ"
+              className="shrink-0 inline-flex items-center gap-0.5 rounded-full bg-muted text-muted-foreground px-1.5 py-0.5 text-[10px] font-semibold"
+            >
+              <Target size={10} /> НМТ
+            </span>
+          )}
           {task && (
             <span
               title="Виконати в зошиті й надіслати фото"
@@ -138,7 +146,9 @@ export function StudentHomeworkItem({ hw, now, result, showTutor, overdue, mista
         </p>
       </div>
 
-      {task === "reviewed" ? (
+      {hw.practiceResult && done ? (
+        <TaskScoreChip score={hw.practiceResult.correct} max={hw.practiceResult.total} />
+      ) : task === "reviewed" ? (
         <TaskScoreChip score={hw.review?.score ?? null} max={hw.maxScore ?? 0} />
       ) : task === "submitted" ? (
         <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full text-blue-600 dark:text-blue-400 bg-blue-500/10">

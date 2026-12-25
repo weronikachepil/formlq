@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { SectionLabel } from "@/components/ui/section-label";
-import { Select, SelectItem } from "@/components/ui/select";
+import { Select, SelectItem, SelectLabel } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/text-field";
 import { MathText } from "@/components/MathText";
 import {
@@ -18,6 +18,7 @@ import {
   MatchingEditor,
 } from "@/components/admin/QuestionEditorPanel";
 import { TOPICS } from "@/lib/topics";
+import { NMT_SECTIONS, topicsOf } from "@/lib/nmt-topics";
 import { cn } from "@/lib/utils";
 import {
   type BankQuestion,
@@ -120,6 +121,27 @@ export function QuestionFormModal({ initial, onClose, onSave }: QuestionFormModa
               </button>
             ))}
           </div>
+        </div>
+
+        {/* НМТ topic: where the question shows up in «Підготовка до НМТ». */}
+        <div className="space-y-1">
+          <SectionLabel as="label">Тема НМТ</SectionLabel>
+          <Select
+            value={draft.subtopicId ?? ""}
+            onValueChange={(v) => setDraft((d) => ({ ...d, subtopicId: v || undefined }))}
+          >
+            <SelectItem value="">Не вказано — лише змішане тренування розділу</SelectItem>
+            {NMT_SECTIONS.map((s) => (
+              <div key={s.id}>
+                <SelectLabel>{s.name}</SelectLabel>
+                {topicsOf(s.id).map((t) => (
+                  <SelectItem key={t.id} value={t.id}>
+                    {t.name}
+                  </SelectItem>
+                ))}
+              </div>
+            ))}
+          </Select>
         </div>
 
         {/* Topic + Difficulty */}
