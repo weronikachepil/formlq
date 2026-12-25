@@ -14,13 +14,15 @@ export function RegisterForm({ modal = false }: { modal?: boolean }) {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<SignUpRole>("student");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const { signUp, signInWithGoogle } = useAuth();
   const router = useRouter();
   // Set when sent here from a protected page (e.g. a test QR code); return there after sign-in.
-  const nextParam = useSearchParams().get("next");
+  const searchParams = useSearchParams();
+  const nextParam = searchParams.get("next");
+  // «Я викладач» on the landing links to /register?role=tutor.
+  const [role, setRole] = useState<SignUpRole>(() => (searchParams.get("role") === "tutor" ? "tutor" : "student"));
   const next = safeNextPath(nextParam);
 
   // A new teacher lands on their students page unless a link sent them somewhere.

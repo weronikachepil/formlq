@@ -9,7 +9,7 @@ export function LandingNav() {
         <ul>
           <li><a href="#tests">Тести</a></li>
           <li><a href="#board">Дошка</a></li>
-          <li><a href="#how">Як це працює</a></li>
+          <li><a href="#teachers">Викладачам</a></li>
           <li><a href="#faq">Питання</a></li>
           <AdventNavLink />
         </ul>

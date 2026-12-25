@@ -38,13 +38,6 @@ html.winter .landing .logo::after {
 
 /* ---------- landing ---------- */
 html.winter .landing .hero { position: relative; }
-/* Snow lumps along the top of the board card. */
-html.winter .landing .board-mock { overflow: visible; }
-html.winter .landing .board-mock::before {
-  content: ""; position: absolute; z-index: 3; left: 14px; right: 14px; top: -9px; height: 18px; pointer-events: none;
-  background: radial-gradient(circle at 12px 10px, #fff 9px, transparent 9.5px) 0 0 / 24px 18px repeat-x;
-  filter: drop-shadow(0 1px 1px rgba(20, 38, 42, .12));
-}
 /* Faint snowflakes on the grey sections. */
 html.winter .landing section.soft {
   background-color: var(--soft);

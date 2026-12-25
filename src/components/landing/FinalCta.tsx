@@ -6,10 +6,13 @@ export function FinalCta() {
     <section className="final">
       <div className="wrap">
         <h2>Математика стає зрозумілою, коли її <em>видно</em></h2>
-        <p className="lead">Відкрийте дошку або візьміть перший тест — це займе хвилину.</p>
+        <p className="lead">Візьміть перший тест або відкрийте дошку — це займе хвилину.</p>
         <div className="cta">
           <Link className="btn lg" href="/register">
-            Почати безплатно <ArrowIcon />
+            Я учень <ArrowIcon />
+          </Link>
+          <Link className="btn ghost lg" href="/register?role=tutor">
+            Я викладач <ArrowIcon />
           </Link>
         </div>
       </div>

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { BoardMock } from "./BoardMock";
+import { LiveGraph } from "./LiveGraph";
 import { ArrowIcon } from "./icons";
 import { SeasonGarland } from "../advent/SiteWinter";
 
-const FACTS = ["Тести для 5–11 класів і НМТ", "Домашні від викладача", "Дошка для уроків"];
+const FACTS = ["Тести 5–11 класів і НМТ", "Домашні від викладача", "Дошка для уроків"];
 
 export function Hero() {
   return (
@@ -16,14 +16,14 @@ export function Hero() {
             <em>Математика</em> <br />від 5&nbsp;класу до&nbsp;НМТ
           </h1>
           <p className="lead">
-            Тести з автоперевіркою та розбором, домашні завдання від викладача й дошка з графіками,
-            фігурами та формулами, де вчитель і учні працюють разом.
+            Тести з розбором кожної помилки, домашні від викладача й дошка, яка сама будує
+            графіки, фігури та формули.
           </p>
           <div className="cta">
             <Link className="btn lg" href="/register">
               Почати безплатно <ArrowIcon />
             </Link>
-            <a className="btn ghost lg" href="#tests">Як виглядають тести</a>
+            <a className="btn ghost lg" href="#tests">Розв’язати завдання</a>
           </div>
           <ul className="facts">
             {FACTS.map((f) => (
@@ -31,7 +31,9 @@ export function Hero() {
             ))}
           </ul>
         </div>
-        <BoardMock patternId="hero-grid" />
+        <div className="hero-demo">
+          <LiveGraph />
+        </div>
       </div>
     </header>
   );

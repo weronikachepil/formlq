@@ -29,7 +29,7 @@ export default function AdventPage() {
             <li className="home"><Link href="/">← Головна</Link></li>
             <li><Link href="/#tests">Тести</Link></li>
             <li><Link href="/#board">Дошка</Link></li>
-            <li><Link href="/#how">Як це працює</Link></li>
+            <li><Link href="/#teachers">Викладачам</Link></li>
             <li><Link href="/#faq">Питання</Link></li>
             <li><Link href="/advent" aria-current="page" className="current">Адвент 🎄</Link></li>
           </ul>

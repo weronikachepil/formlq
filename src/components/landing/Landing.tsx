@@ -5,8 +5,7 @@ import { LandingNav } from "./LandingNav";
 import { Hero } from "./Hero";
 import { TestsSection } from "./TestsSection";
 import { Features } from "./Features";
-import { Audience } from "./Audience";
-import { HowItWorks } from "./HowItWorks";
+import { Teachers } from "./Teachers";
 import { Faq } from "./Faq";
 import { FinalCta } from "./FinalCta";
 import { LandingFooter } from "./LandingFooter";
@@ -21,8 +20,7 @@ export function Landing() {
       <Hero />
       <TestsSection />
       <Features />
-      <Audience />
-      <HowItWorks />
+      <Teachers />
       <Faq />
       <FinalCta />
       <LandingFooter />
