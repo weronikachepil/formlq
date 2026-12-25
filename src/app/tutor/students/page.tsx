@@ -14,7 +14,10 @@ import {
   type TutorStudent,
 } from "@/lib/tutor";
 import { subscribeTutorGroups, type StudentGroup } from "@/lib/groups";
-import { summarizeHomework, type HomeworkSummary } from "@/lib/homework-status";
+import { isHomeworkOverdue, summarizeHomework, type HomeworkSummary } from "@/lib/homework-status";
+import { lessonEndMs, lessonStatus, subscribeTutorLessons, type Lesson } from "@/lib/lessons";
+import { makeColorOf } from "@/components/calendar/tutor/colors";
+import { computeBilling, subscribeTutorPackages, type LessonPackage } from "@/lib/payments";
 import { SpinnerPage } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
@@ -28,6 +31,10 @@ interface Cabinet {
   /** Email, shown only when another student has the same name. */
   subtitle?: string;
   summary: HomeworkSummary;
+  color: string;
+  overdueHw?: Homework;
+  nextLessonMs: number | null;
+  unpaid: number;
 }
 
 /** Which students are shown: everyone (by group), one group, or those in no group. */
@@ -47,6 +54,8 @@ export default function TutorStudentsPage() {
   const [students, setStudents] = useState<TutorStudent[] | null>(null);
   const [homework, setHomework] = useState<Homework[] | null>(null);
   const [groups, setGroups] = useState<StudentGroup[] | null>(null);
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [packages, setPackages] = useState<LessonPackage[]>([]);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [inviting, setInviting] = useState(false);
@@ -63,10 +72,14 @@ export default function TutorStudentsPage() {
     const offStudents = subscribeTutorStudents(user.uid, setStudents);
     const offHomework = subscribeTutorHomework(user.uid, setHomework);
     const offGroups = subscribeTutorGroups(user.uid, setGroups);
+    const offLessons = subscribeTutorLessons(user.uid, setLessons);
+    const offPackages = subscribeTutorPackages(user.uid, setPackages);
     return () => {
+      offPackages();
       offStudents();
       offHomework();
       offGroups();
+      offLessons();
     };
   }, [user]);
 
@@ -78,29 +91,55 @@ export default function TutorStudentsPage() {
       list.push(hw);
       byStudent.set(hw.studentId, list);
     }
+    // Debts as on the payments page: lessons a package covers are paid.
+    const billing = computeBilling(lessons, packages);
+    const lessonsOf = new Map<string, Lesson[]>();
+    for (const l of lessons) lessonsOf.set(l.studentId, [...(lessonsOf.get(l.studentId) ?? []), l]);
+    // The same colours as in the calendar (it deals them over students and groups alike).
+    const colorOf = makeColorOf([...students.map((s) => s.studentId), ...(groups ?? []).map((g) => g.id)]);
+    const make = (studentId: string, name: string, subtitle?: string): Cabinet => {
+      const list = byStudent.get(studentId) ?? [];
+      const own = lessonsOf.get(studentId) ?? [];
+      const next = own.find((l) => lessonStatus(l) !== "canceled" && lessonEndMs(l) > now);
+      const overdueHw = list
+        .filter((h) => isHomeworkOverdue(h, now))
+        .sort((a, b) => (a.dueAt?.toMillis() ?? 0) - (b.dueAt?.toMillis() ?? 0))[0];
+      return {
+        studentId,
+        name,
+        subtitle,
+        summary: summarizeHomework(list, now),
+        color: colorOf(studentId).dot,
+        overdueHw,
+        nextLessonMs: next ? next.start.toMillis() : null,
+        unpaid: billing.balances.get(studentId)?.debt ?? 0,
+      };
+    };
     // Two students with one name can't be told apart without their email.
     const nameCount = new Map<string, number>();
     for (const s of students) nameCount.set(s.studentName || "Учень", (nameCount.get(s.studentName || "Учень") ?? 0) + 1);
-    const out: Cabinet[] = students.map((s) => ({
-      studentId: s.studentId,
-      name: s.studentName || "Учень",
-      subtitle: (nameCount.get(s.studentName || "Учень") ?? 0) > 1 ? s.studentEmail || undefined : undefined,
-      summary: summarizeHomework(byStudent.get(s.studentId) ?? [], now),
-    }));
+    const out: Cabinet[] = students.map((s) =>
+      make(
+        s.studentId,
+        s.studentName || "Учень",
+        (nameCount.get(s.studentName || "Учень") ?? 0) > 1 ? s.studentEmail || undefined : undefined,
+      ),
+    );
     // Homework of students who are no longer linked still gets a cabinet.
     const linked = new Set(students.map((s) => s.studentId));
     for (const [studentId, list] of byStudent) {
       if (linked.has(studentId)) continue;
-      out.push({ studentId, name: list[0].studentName ?? "Учень", summary: summarizeHomework(list, now) });
+      out.push(make(studentId, list[0].studentName ?? "Учень"));
     }
-    // Students who need attention first.
+    // Students who need attention first: overdue homework, then unpaid lessons.
     return out.sort(
       (a, b) =>
         b.summary.overdue - a.summary.overdue ||
+        Number(b.unpaid > 0) - Number(a.unpaid > 0) ||
         b.summary.active - a.summary.active ||
         a.name.localeCompare(b.name, "uk"),
     );
-  }, [students, homework, now]);
+  }, [students, homework, lessons, packages, groups, now]);
 
   const groupList = useMemo(() => groups ?? [], [groups]);
   // A filter pointing at a group that was just deleted falls back to everyone.
@@ -205,6 +244,8 @@ export default function TutorStudentsPage() {
         <div className="space-y-6">
           {sections.map((s) => (
             <section key={s.key} className="space-y-2">
+              {/* Without groups the one section would only repeat the page title «Учні». */}
+              {(groupList.length > 0 || s.group) && (
               <div className="flex items-center gap-2 min-h-8">
                 <h2 className="px-1 font-heading text-lg font-bold">
                   {s.title}
@@ -234,10 +275,11 @@ export default function TutorStudentsPage() {
                   </>
                 )}
               </div>
+              )}
               {s.items.length ? (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {s.items.map((c) => (
-                    <StudentCabinetCard key={c.studentId} {...c} />
+                    <StudentCabinetCard key={c.studentId} {...c} now={now} />
                   ))}
                 </div>
               ) : (

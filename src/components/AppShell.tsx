@@ -151,14 +151,16 @@ export function AppShell({
  * Greeting. Small screens: a muted label above the name; large screens: one big
  * page title, «Доброго вечора, Veronika».
  */
-export function SectionGreeting({ label, name }: { label: string; name: string }) {
+export function SectionGreeting({ label, name, sub }: { label: string; name: string; sub?: string }) {
   return (
     <div className="flex flex-col justify-center gap-0.5 flex-1 min-w-0">
       <span className="text-[13px] font-medium text-muted-foreground leading-tight truncate lg:hidden">{label}</span>
-      <span className="font-heading text-xl md:text-2xl lg:text-[32px] lg:tracking-[-0.02em] font-bold leading-tight truncate">
+      <span className="font-heading text-xl md:text-2xl lg:text-[28px] lg:tracking-[-0.02em] font-bold leading-tight truncate">
         <span className="hidden lg:inline">{label}, </span>
         {name}
       </span>
+      {/* Today's date: the context for everything below (what's left today, deadlines). */}
+      {sub && <span className="hidden text-sm text-muted-foreground leading-tight truncate first-letter:uppercase lg:block">{sub}</span>}
     </div>
   );
 }

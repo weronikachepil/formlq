@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardPlus, X } from "lucide-react";
+import { ArrowLeft, ClipboardPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { usePageHeader } from "@/context/HeaderContext";
 import { queryKeys, STALE } from "@/lib/queryKeys";
@@ -15,22 +15,17 @@ import {
   subscribeTutorStudentHomework,
   type Homework,
 } from "@/lib/tutor";
-import {
-  groupHomework,
-  isHomeworkOverdue,
-  summarizeHomework,
-} from "@/lib/homework-status";
-import { dayKey, sameDay } from "@/lib/calendar";
+import { subscribeTutorLessons, type Lesson } from "@/lib/lessons";
+import { StudentHeader } from "@/components/tutor/StudentHeader";
+import { subscribeTutorPackages, type LessonPackage } from "@/lib/payments";
+import { StudentLessons } from "@/components/tutor/StudentLessons";
+import { groupHomework } from "@/lib/homework-status";
 import { cn } from "@/lib/utils";
 import { SpinnerPage } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { HomeworkListItem } from "@/components/homework/HomeworkListItem";
 import { ResultsProgress } from "@/components/homework/ResultsProgress";
-import {
-  MiniCalendar,
-  type MiniCalendarTone,
-} from "@/components/calendar/MiniCalendar";
 
 type Filter = "open" | "done" | "mistakes" | "all";
 
@@ -48,7 +43,6 @@ export default function TutorStudentCabinetPage() {
   const router = useRouter();
   const [homework, setHomework] = useState<Homework[] | null>(null);
   const [filter, setFilter] = useState<Filter>("open");
-  const [day, setDay] = useState<Date | null>(null);
   const [now] = useState(() => Date.now());
 
   const { data: students = [] } = useQuery({
@@ -65,6 +59,20 @@ export default function TutorStudentCabinetPage() {
     if (!user) return;
     return subscribeTutorStudentHomework(user.uid, studentId, setHomework);
   }, [user, studentId]);
+
+  // This student's lessons (for the next lesson, their board and what is unpaid).
+  const [allLessons, setAllLessons] = useState<Lesson[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    return subscribeTutorLessons(user.uid, setAllLessons);
+  }, [user]);
+  const lessons = useMemo(() => allLessons.filter((l) => l.studentId === studentId), [allLessons, studentId]);
+  const [allPackages, setAllPackages] = useState<LessonPackage[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    return subscribeTutorPackages(user.uid, setAllPackages);
+  }, [user]);
+  const packages = useMemo(() => allPackages.filter((p) => p.studentId === studentId), [allPackages, studentId]);
 
   // Scores of completed homework, read one by one: a tutor may read only the
   // results of their own homework, so a query over the student's results is denied.
@@ -88,34 +96,7 @@ export default function TutorStudentCabinetPage() {
     staleTime: STALE.medium,
   });
 
-  const summary = useMemo(
-    () => summarizeHomework(homework ?? [], now),
-    [homework, now],
-  );
-  // A picked calendar day narrows the list to homework due that day (any state).
-  const groups = useMemo(() => {
-    const list = day
-      ? (homework ?? []).filter(
-          (h) => h.dueAt && sameDay(h.dueAt.toDate(), day),
-        )
-      : (homework ?? []);
-    return groupHomework(list, now);
-  }, [homework, now, day]);
-  const marks = useMemo(() => {
-    const map = new Map<string, MiniCalendarTone[]>();
-    for (const hw of homework ?? []) {
-      if (!hw.dueAt) continue;
-      const tone: MiniCalendarTone =
-        hw.status === "completed"
-          ? "done"
-          : isHomeworkOverdue(hw, now)
-            ? "danger"
-            : "active";
-      const key = dayKey(hw.dueAt.toDate());
-      map.set(key, [...(map.get(key) ?? []), tone]);
-    }
-    return map;
-  }, [homework, now]);
+  const groups = useMemo(() => groupHomework(homework ?? [], now), [homework, now]);
   const mistakesOf = (hw: Homework) => {
     const r = hw.resultId ? results?.get(hw.resultId) : undefined;
     return r ? countMistakes(r) : 0;
@@ -128,7 +109,7 @@ export default function TutorStudentCabinetPage() {
     items: Homework[];
     overdue?: boolean;
   }[] = [];
-  const effective: Filter = day ? "all" : filter;
+  const effective: Filter = filter;
   if (effective === "mistakes") {
     sections.push({
       key: "mistakes",
@@ -142,7 +123,7 @@ export default function TutorStudentCabinetPage() {
       items: groups.overdue,
       overdue: true,
     });
-    sections.push({ key: "active", label: "Активні", items: groups.active });
+    sections.push({ key: "active", label: effective === "open" ? "У роботі" : "Активні", items: groups.active });
   }
   if (effective === "done" || effective === "all")
     sections.push({ key: "done", label: "Виконані", items: groups.done });
@@ -157,29 +138,7 @@ export default function TutorStudentCabinetPage() {
         <ArrowLeft size={14} /> Усі учні
       </Link>
 
-      <div className="rounded-[18px] border border-border/50 bg-card p-5 flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="flex items-center gap-3 flex-1 min-w-0">
-          <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-lg font-bold shrink-0">
-            {name[0]?.toUpperCase() ?? "?"}
-          </div>
-          {/* The name is the page title already; here: how to reach them and since when. */}
-          <div className="min-w-0">
-            {link?.studentEmail && <p className="truncate text-sm font-semibold">{link.studentEmail}</p>}
-            {link?.createdAt && (
-              <p className="truncate text-xs text-muted-foreground">
-                Ваш учень з{" "}
-                {link.createdAt.toDate().toLocaleDateString("uk", { day: "numeric", month: "long", year: "numeric" })}
-              </p>
-            )}
-          </div>
-        </div>
-        {/* "0 прострочені" is noise: overdue appears only when there is some. */}
-        <div className="flex gap-6 text-center">
-          {summary.overdue > 0 && <Counter value={summary.overdue} label="прострочено" danger />}
-          <Counter value={summary.active} label="в роботі" />
-          <Counter value={summary.done} label="виконано" />
-        </div>
-      </div>
+      <StudentHeader name={name} link={link} lessons={lessons} packages={packages} now={now} />
 
       {homework && results && (
         <ResultsProgress
@@ -192,38 +151,23 @@ export default function TutorStudentCabinetPage() {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] items-start">
         <div className="space-y-5 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            {day ? (
-              <button
-                type="button"
-                onClick={() => setDay(null)}
-                className="inline-flex items-center gap-1.5 h-10 px-4 rounded-full bg-primary text-primary-foreground text-sm font-semibold"
-              >
-                Дедлайн{" "}
-                {day.toLocaleDateString("uk", {
-                  day: "numeric",
-                  month: "long",
-                })}
-                <X size={13} />
-              </button>
-            ) : (
-              <div className="inline-flex flex-wrap rounded-full bg-card p-1">
-                {FILTERS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    onClick={() => setFilter(f.id)}
-                    className={cn(
-                      "px-4 h-9 rounded-full text-sm font-semibold transition-colors",
-                      filter === f.id
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
-                    )}
-                  >
-                    {f.label}
-                  </button>
-                ))}
-              </div>
-            )}
+            <div className="inline-flex flex-wrap rounded-full bg-card p-1">
+              {FILTERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFilter(f.id)}
+                  className={cn(
+                    "px-4 h-9 rounded-full text-sm font-semibold transition-colors",
+                    filter === f.id
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
             <Button className="gap-1.5" onClick={assign}>
               <ClipboardPlus size={14} /> Нове завдання
             </Button>
@@ -238,45 +182,40 @@ export default function TutorStudentCabinetPage() {
               description="Призначте цьому учневі перше домашнє завдання."
             />
           ) : shown.length === 0 ? (
-            day ? (
-              <EmptyState
-                emoji="📅"
-                title="На цей день завдань немає"
-                description="Оберіть інший день або зніміть фільтр."
-              />
-            ) : (
-              <EmptyState
-                emoji={
-                  filter === "open" ? "🎉" : filter === "mistakes" ? "💪" : "📭"
-                }
-                title={
-                  filter === "open"
-                    ? "Усе виконано"
-                    : filter === "mistakes"
-                      ? "Помилок немає"
-                      : "Виконаних ще немає"
-                }
-                description={
-                  filter === "open"
-                    ? "Активних завдань немає — можна задати нове."
-                    : filter === "mistakes"
-                      ? "Тут зʼявляться виконані тести, у яких є помилки."
-                      : undefined
-                }
-              />
-            )
+            <EmptyState
+              emoji={
+                filter === "open" ? "🎉" : filter === "mistakes" ? "💪" : "📭"
+              }
+              title={
+                filter === "open"
+                  ? "Усе виконано"
+                  : filter === "mistakes"
+                    ? "Помилок немає"
+                    : "Виконаних ще немає"
+              }
+              description={
+                filter === "open"
+                  ? "Активних завдань немає — можна задати нове."
+                  : filter === "mistakes"
+                    ? "Тут зʼявляться виконані тести, у яких є помилки."
+                    : undefined
+              }
+            />
           ) : (
             shown.map((s) => (
               <div key={s.key} className="space-y-2">
-                <h2
-                  className={cn(
-                    "px-1 font-heading text-lg font-bold",
-                    s.overdue && "text-red-600 dark:text-red-400",
-                  )}
-                >
-                  {s.label}
-                  <span className="ml-2 text-sm font-medium text-muted-foreground">{s.items.length}</span>
-                </h2>
+                {/* A lone list under its own tab needs no title repeating the tab. */}
+                {(shown.length > 1 || s.overdue) && (
+                  <h2
+                    className={cn(
+                      "px-1 font-heading text-lg font-bold",
+                      s.overdue && "text-red-600 dark:text-red-400",
+                    )}
+                  >
+                    {s.label}
+                    <span className="ml-2 text-sm font-medium text-muted-foreground">{s.items.length}</span>
+                  </h2>
+                )}
                 {s.items.map((hw) => (
                   <HomeworkListItem
                     key={hw.id}
@@ -284,6 +223,7 @@ export default function TutorStudentCabinetPage() {
                     href={`/tutor/homework/${hw.id}`}
                     audience="tutor"
                     overdue={s.overdue}
+                    now={now}
                     subtitle={
                       s.key === "mistakes" ? (
                         <span className="text-red-600 dark:text-red-400 font-medium">
@@ -298,17 +238,8 @@ export default function TutorStudentCabinetPage() {
           )}
         </div>
 
-        <div className="lg:sticky lg:top-20 order-first lg:order-none">
-          <MiniCalendar
-            marks={marks}
-            selected={day}
-            onSelect={setDay}
-            legend={[
-              { tone: "active", label: "активне" },
-              { tone: "danger", label: "прострочене" },
-              { tone: "done", label: "виконане" },
-            ]}
-          />
+        <div className="lg:sticky lg:top-20">
+          <StudentLessons lessons={lessons} now={now} />
         </div>
       </div>
     </div>
@@ -316,27 +247,3 @@ export default function TutorStudentCabinetPage() {
 }
 
 const tutorHomeworkHref = (hw: Homework) => `/tutor/homework/${hw.id}`;
-
-function Counter({
-  value,
-  label,
-  danger,
-}: {
-  value: number;
-  label: string;
-  danger?: boolean;
-}) {
-  return (
-    <div>
-      <p
-        className={cn(
-          "font-heading text-2xl font-bold leading-none tabular-nums",
-          danger && "text-red-600 dark:text-red-400",
-        )}
-      >
-        {value}
-      </p>
-      <p className="text-[11px] text-muted-foreground mt-1">{label}</p>
-    </div>
-  );
-}

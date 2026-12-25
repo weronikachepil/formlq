@@ -35,7 +35,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { SearchInput } from "@/components/ui/search-input";
 import { TextInput } from "@/components/ui/text-field";
 import { cn } from "@/lib/utils";
-import { FileText, Library, Check, Loader2, FileUp, X } from "lucide-react";
+import { FileText, Library, Check, Loader2, FileUp, X, Camera } from "lucide-react";
+import { TaskFields } from "@/components/homework/TaskFields";
 import { useTeacherGiftTests } from "@/components/advent/AdventGiftTests";
 
 /** Bank questions are НМТ-style: only these three types. */
@@ -64,7 +65,13 @@ export default function NewHomeworkPage() {
   const [title, setTitle] = useState("");
   const [note, setNote] = useState("");
   const [due, setDue] = useState(""); // datetime-local string
-  const [source, setSource] = useState<"test" | "custom">("test");
+  const [source, setSource] = useState<"test" | "custom" | "task">(() =>
+    params.get("kind") === "task" ? "task" : "test",
+  );
+  // source "task": a written assignment handed in as photos.
+  const [taskText, setTaskText] = useState("");
+  const [taskImages, setTaskImages] = useState<string[]>([]);
+  const [maxScore, setMaxScore] = useState(12);
   // «Задати як домашнє» from a test card opens the form with that test (?test=<id>).
   const [testId, setTestId] = useState(() => params.get("test") ?? "");
   const [pdfUrl, setPdfUrl] = useState("");
@@ -179,7 +186,13 @@ export default function NewHomeworkPage() {
     !!user &&
     (!!studentId || groupMembers.length > 0) &&
     title.trim().length > 0 &&
-    (source === "test" ? !!testId : customQuestions.length > 0);
+    hasContentFor();
+
+  function hasContentFor() {
+    if (source === "test") return !!testId;
+    if (source === "task") return !!taskText.trim() || taskImages.length > 0;
+    return customQuestions.length > 0;
+  }
 
   async function handleAssign() {
     if (!canSubmit || !user) return;
@@ -206,6 +219,16 @@ export default function NewHomeworkPage() {
           scoreTable: selectedTest.scoreTable,
           scaleType: selectedTest.scaleType ?? "nmt",
           durationMinutes: selectedTest.durationMinutes ?? 150,
+        };
+      } else if (source === "task") {
+        payload = {
+          ...base,
+          source: "task",
+          task: { text: taskText.trim(), images: taskImages },
+          maxScore: maxScore || undefined,
+          scoreTable: [],
+          scaleType: "custom",
+          durationMinutes: 0,
         };
       } else {
         payload = {
@@ -241,10 +264,10 @@ export default function NewHomeworkPage() {
   if (studentsLoading) return <SpinnerPage />;
 
   // What still blocks "Призначити" — said in words instead of a silently grey button.
-  const hasContent = source === "test" ? !!testId : customQuestions.length > 0;
+  const hasContent = hasContentFor();
   const hasRecipient = !!studentId || groupMembers.length > 0;
   const missing = [
-    !hasContent && (source === "test" ? "тест" : "завдання з банку"),
+    !hasContent && (source === "test" ? "тест" : source === "task" ? "умова" : "завдання з банку"),
     !hasRecipient && (groups.length ? "учень або група" : "учень"),
     !title.trim() && "назва",
   ].filter(Boolean) as string[];
@@ -296,21 +319,31 @@ export default function NewHomeworkPage() {
   // Right-hand summary: what the student will get, filled in as the form is.
   const studentName = students.find((s) => s.studentId === studentId)?.studentName;
   const questionCount = source === "test" ? (selectedTest?.questions.length ?? 0) : customQuestions.length;
+  const contentRows: { label: string; value: string | null }[] =
+    source === "task"
+      ? [
+          { label: "Що", value: "Своє завдання — здає фото" },
+          { label: "Назва для учня", value: title.trim() || null },
+          { label: "Оцінювання", value: maxScore ? `з ${maxScore} балів` : "без балу" },
+        ]
+      : [
+          {
+            label: "Що",
+            value: source === "test" ? (selectedTest?.title ?? null) : customQuestions.length ? "Завдання з банку" : null,
+          },
+          { label: "Назва для учня", value: title.trim() || null },
+          { label: "Питань", value: questionCount ? pluralize(questionCount, PLURAL.question) : null },
+          {
+            label: "Час",
+            value: source === "test" ? (selectedTest ? `${selectedTest.durationMinutes ?? 150} хв` : null) : "без обмеження",
+          },
+        ];
   const summary: { label: string; value: string | null }[] = [
     {
       label: "Кому",
       value: group ? `Група «${group.name}» · ${pluralize(groupMembers.length, PLURAL.student)}` : (studentName ?? null),
     },
-    {
-      label: "Що",
-      value: source === "test" ? (selectedTest?.title ?? null) : customQuestions.length ? "Завдання з банку" : null,
-    },
-    { label: "Назва для учня", value: title.trim() || null },
-    { label: "Питань", value: questionCount ? pluralize(questionCount, PLURAL.question) : null },
-    {
-      label: "Час",
-      value: source === "test" ? (selectedTest ? `${selectedTest.durationMinutes ?? 150} хв` : null) : "без обмеження",
-    },
+    ...contentRows,
     {
       label: "Дедлайн",
       value: due
@@ -324,14 +357,24 @@ export default function NewHomeworkPage() {
     <div className="min-w-0 space-y-4">
       {/* 1 — the main decision comes first: what to give. */}
       <Step n={1} done={hasContent && !!title.trim()} title="Що задати">
-        {editor && (
-          <div role="tablist" className="flex w-fit gap-1 p-1 rounded-[12px] bg-muted/60">
-            <SourceTab active={source === "test"} onClick={() => setSource("test")} Icon={FileText} label="Готовий тест" />
+        <div role="tablist" className="flex w-fit max-w-full flex-wrap gap-1 p-1 rounded-[12px] bg-muted/60">
+          <SourceTab active={source === "test"} onClick={() => setSource("test")} Icon={FileText} label="Готовий тест" />
+          <SourceTab active={source === "task"} onClick={() => setSource("task")} Icon={Camera} label="Своє завдання" />
+          {editor && (
             <SourceTab active={source === "custom"} onClick={() => setSource("custom")} Icon={Library} label="З банку завдань" />
-          </div>
-        )}
+          )}
+        </div>
 
-        {source === "test" || !editor ? (
+        {source === "task" ? (
+          <TaskFields
+            text={taskText}
+            onText={setTaskText}
+            images={taskImages}
+            onImages={setTaskImages}
+            maxScore={maxScore}
+            onMaxScore={setMaxScore}
+          />
+        ) : source === "test" || !editor ? (
           <Field label={editor ? "Тест (включно з імітаціями НМТ)" : "Тест"}>
             {!editor && !testsLoading && tests.length === 0 && (
               <p className="text-xs text-muted-foreground mb-2">
@@ -430,7 +473,7 @@ export default function NewHomeworkPage() {
         )}
 
         <Field label="Назва для учня">
-          <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Напр. Домашня №3 — Похідна" />
+          <TextInput value={title} onChange={(e) => setTitle(e.target.value)} placeholder={source === "task" ? "Напр. Розвʼязати № 412–418" : "Напр. Домашня №3 — Похідна"} />
           {source === "test" && !testId && (
             <p className="text-[11px] text-muted-foreground mt-1 px-1">Підставиться з назви тесту — можна змінити.</p>
           )}

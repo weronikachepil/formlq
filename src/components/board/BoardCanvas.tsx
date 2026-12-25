@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { MathBoard } from "@/lib/board/engine/board";
 import { createBoardSync } from "@/lib/board/sync";
 import type { TransportFactory } from "@/lib/board/engine/transport";
@@ -31,10 +31,15 @@ export interface BoardCanvasProps {
   isOwner: boolean;
   /** Network layer override (tests / offline demos); defaults to the Firebase sync. */
   createSync?: TransportFactory;
+  /**
+   * Set while the board is up: saves it as PNG (this page) or PDF (all pages). Given when the
+   * page's top bar has the save button; the board's own corner button is then left out.
+   */
+  exportRef?: MutableRefObject<((kind: "png" | "pdf") => void) | null>;
 }
 
 /** The live MathBoard: engine canvas plus its toolbars, panels and dialogs. */
-export function BoardCanvas({ boardId, user, isOwner, createSync }: BoardCanvasProps) {
+export function BoardCanvas({ boardId, user, isOwner, createSync, exportRef }: BoardCanvasProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   // engine snapshot together with the engine that produced it (set from the engine's onState)
@@ -49,6 +54,14 @@ export function BoardCanvas({ boardId, user, isOwner, createSync }: BoardCanvasP
   const { uid, name, color } = user;
 
   useInstantTips(hostRef);
+
+  useEffect(() => {
+    if (!exportRef) return;
+    exportRef.current = board ? (kind) => void board.exportAs(kind) : null;
+    return () => {
+      exportRef.current = null;
+    };
+  }, [exportRef, board]);
 
   // In dev, an edit of the engine hot-swaps this module with a new MathBoard class: listing it
   // as a dependency rebuilds the board, instead of the old instance living on under new buttons.
@@ -120,9 +133,10 @@ export function BoardCanvas({ boardId, user, isOwner, createSync }: BoardCanvasP
         {ctx && st && (
           <BoardContext.Provider value={ctx}>
             <Toolbar mc={mc} />
-            <PeopleBar mc={mc} />
+            <PeopleBar mc={mc} exportInBar={!!exportRef} />
             <PagesBar />
             <StatusBanners notice={notice} />
+            {st.pageEmpty && st.canEdit && st.status !== "connecting" && !st.viewing && <EmptyHint />}
             {st.comment && <CommentPanel c={st.comment} />}
 
             {dialog?.kind === "assign" && <AssignDialog onClose={closeDialog} />}
@@ -192,6 +206,35 @@ export function BoardCanvas({ boardId, user, isOwner, createSync }: BoardCanvasP
           </BoardContext.Provider>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * First-use hint in the middle of an empty page: what to do, and the gestures nobody would guess.
+ * Doesn't catch the pointer, and goes away with the first stroke.
+ */
+function EmptyHint() {
+  const touch = typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
+  return (
+    <div className="bd-empty" aria-hidden>
+      <p className="bd-empty-title">Аркуш порожній</p>
+      <p>Пишіть ручкою або додайте фото, графік чи формулу кнопкою «+» на панелі ліворуч.</p>
+      <p className="bd-empty-keys">
+        {touch ? (
+          <>
+            <span>2 пальці — скасувати</span>
+            <span>3 пальці — повторити</span>
+            <span>затисніть кнопку — її назва</span>
+          </>
+        ) : (
+          <>
+            <span><kbd>Ctrl</kbd>+<kbd>V</kbd> — вставити фото</span>
+            <span><kbd>Ctrl</kbd>+<kbd>Z</kbd> — скасувати</span>
+            <span><kbd>Пробіл</kbd> — рухати дошку</span>
+          </>
+        )}
+      </p>
     </div>
   );
 }

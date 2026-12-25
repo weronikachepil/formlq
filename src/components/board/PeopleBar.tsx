@@ -5,21 +5,29 @@ import type { MenuControl } from "./menu";
 import { useBoard } from "./useBoard";
 
 const initial = (name: string) => name.trim().slice(0, 1).toUpperCase();
-const STATUS_TEXT = { online: "Зʼєднано", connecting: "Підключення…", offline: "Немає зʼєднання" } as const;
-
-/** Top-right bar: connection status, participants, students list (owner), follow, export. */
-export function PeopleBar({ mc }: { mc: MenuControl }) {
+/**
+ * Top-right bar: participants, students list (owner), follow, export.
+ * Only what tells something: the connection appears when it is not fine (a green dot
+ * that is always on says nothing), and you never see yourself among the participants.
+ */
+export function PeopleBar({ mc, exportInBar }: { mc: MenuControl; exportInBar?: boolean }) {
   const { st, b } = useBoard();
   const { menu, toggle, close } = mc;
   const students = st.peers.filter((p) => !p.owner);
+  // Your own other tabs or devices (same account) are not other people.
+  const others = st.peers.filter((p) => p.uid !== st.uid);
 
   return (
     <div className="bd-people">
-      <span className={"bd-status " + st.status} role="status" aria-label={STATUS_TEXT[st.status]} title={STATUS_TEXT[st.status]} />
-      {/* Not just a coloured dot: a lost connection mid-lesson is said in words. */}
+      {/* Said in words, and only when it matters: a lost connection mid-lesson. */}
       {st.status === "offline" && <span className="bd-chip warn">Немає зʼєднання</span>}
+      {st.status === "connecting" && <span className="bd-chip">Підключення…</span>}
+      {/* Always present, so screen readers hear the connection drop and come back. */}
+      <span role="status" className="bd-sr-only">
+        {st.status === "offline" ? "Немає зʼєднання" : st.status === "connecting" ? "Підключення…" : "Зʼєднано"}
+      </span>
       {!st.canEdit && <span className="bd-chip">Лише перегляд</span>}
-      {st.peers.slice(0, 6).map((p) => {
+      {others.slice(0, 6).map((p) => {
         const clickable = st.isOwner && !p.owner;
         if (!clickable) {
           return (
@@ -41,7 +49,7 @@ export function PeopleBar({ mc }: { mc: MenuControl }) {
           </button>
         );
       })}
-      {st.peers.length > 6 && <span className="bd-chip">+{st.peers.length - 6}</span>}
+      {others.length > 6 && <span className="bd-chip">+{others.length - 6}</span>}
       {st.isOwner && students.length > 0 && (
         <span className="bd-drop-wrap">
           <button
@@ -101,6 +109,7 @@ export function PeopleBar({ mc }: { mc: MenuControl }) {
           {st.follow ? "Слідкую за вчителем" : "Слідкувати за вчителем"}
         </button>
       )}
+      {!exportInBar && (
       <span className="bd-drop-wrap">
         <IconBtn name="download" title="Зберегти дошку (PNG / PDF)" active={menu === "export"} menu onClick={() => toggle("export")} />
         {menu === "export" && (
@@ -126,6 +135,7 @@ export function PeopleBar({ mc }: { mc: MenuControl }) {
           </div>
         )}
       </span>
+      )}
     </div>
   );
 }

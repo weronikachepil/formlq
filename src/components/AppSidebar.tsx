@@ -10,11 +10,14 @@ import {
   Users,
   ClipboardCheck,
   CalendarDays,
+  Wallet,
   Presentation,
   Bug,
+  Heart,
   Timer,
   LogOut,
   ChevronRight,
+  Send,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,6 +26,8 @@ import { useExamGuard } from "@/context/ExamGuardContext";
 import { useHasTutor } from "@/hooks/useHasTutor";
 import { ThemeSelector } from "@/components/ThemeSelector";
 import { canTutor, isEditor, ROLE_META } from "@/lib/roles";
+import { TELEGRAM_CHANNEL_URL } from "@/lib/telegram";
+import { DONATE_LABEL, DONATE_URL } from "@/lib/support";
 import type { UserRole } from "@/types";
 
 type NavLink = {
@@ -56,6 +61,7 @@ export const TUTOR_NAV: NavLink[] = [
   { icon: FileText, href: "/tutor/tests", label: "Мої тести", teacherOnly: true },
   { icon: Timer, href: "/tutor/assignments", label: "Тестування" },
   { icon: CalendarDays, href: "/tutor/calendar", label: "Календар" },
+  { icon: Wallet, href: "/tutor/payments", label: "Оплати" },
   { icon: Presentation, href: "/tutor/boards", label: "Дошки" },
 ];
 
@@ -144,7 +150,7 @@ export function AppSidebar({ onReportBug, onLogout }: { onReportBug: () => void;
         </button>
       </div>
 
-      <nav className="flex flex-1 flex-col items-center gap-0.5 overflow-y-auto px-3 py-4 lg:items-stretch lg:px-4" aria-label="Розділи">
+      <nav className="flex flex-1 flex-col items-center gap-0.5 overflow-y-auto px-3 pt-4 pb-8 [mask-image:linear-gradient(to_bottom,black_calc(100%-28px),transparent)] lg:items-stretch lg:px-4" aria-label="Розділи">
         {renderLinks(navFor(role, hasTutor))}
 
         {canTutor(role) && (
@@ -160,13 +166,56 @@ export function AppSidebar({ onReportBug, onLogout }: { onReportBug: () => void;
             {renderLinks(ADMIN_NAV)}
           </>
         )}
+
+        {/* Inside the scrolling nav, pushed to its bottom: on a short screen it scrolls
+            with the links instead of covering the last of them. */}
+        {canTutor(role) && <TelegramCard />}
       </nav>
 
       <div className="flex flex-col items-center gap-1 border-t border-sidebar-border px-3 py-3 lg:items-stretch lg:px-4">
+        <NavItem
+          label={DONATE_LABEL}
+          Icon={Heart}
+          active={false}
+          quiet
+          onClick={() => window.open(DONATE_URL, "_blank", "noopener,noreferrer")}
+        />
         <NavItem label="Знайшли помилку?" Icon={Bug} active={false} onClick={onReportBug} />
         <NavItem label="Вийти" Icon={LogOut} active={false} onClick={onLogout} />
       </div>
     </aside>
+  );
+}
+
+/**
+ * Always-visible invitation to the teachers' Telegram channel (the pop-up promo
+ * shows only once). Large screens: a small card; icon rail: a Telegram-blue button.
+ */
+function TelegramCard() {
+  return (
+    <div className="relative group mt-auto flex shrink-0 justify-center pt-4 lg:block">
+      <a
+        href={TELEGRAM_CHANNEL_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Telegram-канал для вчителів (відкриється в новій вкладці)"
+        className={cn(
+          "flex items-center gap-3 rounded-full transition-colors",
+          "lg:rounded-[16px] lg:bg-card lg:p-3 lg:hover:bg-sidebar-accent",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+        )}
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#2aabee] text-white lg:size-10">
+          <Send size={18} className="-ml-0.5" />
+        </span>
+        <span className="hidden min-w-0 flex-1 lg:block">
+          <span className="block truncate text-[15px] font-semibold">Канал для вчителів</span>
+          <span className="block truncate text-[13px] text-muted-foreground">Новини та ідеї для уроків</span>
+        </span>
+        <ChevronRight size={16} className="hidden shrink-0 text-muted-foreground lg:block" />
+      </a>
+      <Tooltip label="Telegram-канал" />
+    </div>
   );
 }
 
@@ -198,11 +247,14 @@ function NavItem({
   Icon,
   active,
   onClick,
+  quiet = false,
 }: {
   label: string;
   Icon: LucideIcon;
   active: boolean;
   onClick: () => void;
+  /** Secondary item (e.g. donations): smaller and greyer, so it doesn't compete with the sections. */
+  quiet?: boolean;
 }) {
   return (
     <div className="relative group">
@@ -212,14 +264,18 @@ function NavItem({
         aria-current={active ? "page" : undefined}
         className={cn(
           "flex h-11 w-11 items-center justify-center gap-3 rounded-full text-sm font-semibold transition-colors",
-          "lg:h-11 lg:w-full lg:justify-start lg:gap-3.5 lg:rounded-[14px] lg:px-3.5 lg:text-[15px]",
+          quiet
+            ? "h-9 w-11 font-medium lg:h-9 lg:w-full lg:justify-start lg:gap-3.5 lg:rounded-[12px] lg:px-3.5 lg:text-[13px]"
+            : "lg:h-11 lg:w-full lg:justify-start lg:gap-3.5 lg:rounded-[14px] lg:px-3.5 lg:text-[15px]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
           active
             ? "bg-sidebar-primary text-sidebar-primary-foreground"
-            : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
+            : quiet
+              ? "text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+              : "text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-foreground",
         )}
       >
-        <Icon size={20} className="shrink-0" />
+        <Icon size={quiet ? 16 : 20} className={cn("shrink-0", quiet && "lg:mx-0.5")} />
         <span className="hidden truncate lg:inline">{label}</span>
       </button>
       <Tooltip label={label} />

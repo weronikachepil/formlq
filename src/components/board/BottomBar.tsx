@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { IconBtn, MenuItem } from "./controls";
 import { GRID_NAMES } from "./constants";
 import type { MenuControl } from "./menu";
@@ -16,12 +17,24 @@ interface Toggle {
 }
 
 /**
- * Bottom-left bar: undo/redo and zoom always; the view switches (sheet, grid, snap, stylus, keep
- * tool) sit inline on wide mouse screens and fold into a ⋯ menu on tablets (see board.css).
+ * Bottom-left bar: undo/redo and zoom; the view switches (sheet, grid, snap, stylus, keep tool)
+ * live in one «Вигляд» menu. They are set once per lesson, so five always-visible icons only
+ * took room from the page tabs next to the bar.
  */
 export function BottomBar({ mc }: { mc: MenuControl }) {
   const { st, b } = useBoard();
   const { menu, toggle } = mc;
+  const ref = useRef<HTMLDivElement>(null);
+
+  // The page tabs sit right after this bar: tell the CSS how wide it is (owner and viewer bars differ).
+  useEffect(() => {
+    const el = ref.current;
+    const host = el?.closest<HTMLElement>(".bd");
+    if (!el || !host) return;
+    const ro = new ResizeObserver(() => host.style.setProperty("--bd-bottom-w", `${el.offsetWidth}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const edit = st.canEdit;
   const grid = st.prefs.grid;
   const paper = !!st.pages.find((p) => p.id === st.page)?.paper;
@@ -72,7 +85,7 @@ export function BottomBar({ mc }: { mc: MenuControl }) {
   const fold = toggles.length > 1;
 
   return (
-    <div className="bd-bottom">
+    <div ref={ref} className="bd-bottom">
       {edit && (
         <>
           <IconBtn name="undo" title="Скасувати (Ctrl+Z · дотик двома пальцями)" disabled={!st.canUndo} onClick={() => b()?.undo()} />
@@ -91,14 +104,11 @@ export function BottomBar({ mc }: { mc: MenuControl }) {
         onClick={() => b()?.zoomToFit()}
       />
       <i className="sep v" />
-      <span className={fold ? "bd-bottom-inline" : "bd-bottom-keep"}>
-        {toggles.map((t) => (
-          <IconBtn key={t.icon} name={t.icon} title={t.title} toggle active={t.active} onClick={t.onClick} />
-        ))}
-      </span>
+      {!fold &&
+        toggles.map((t) => <IconBtn key={t.icon} name={t.icon} title={t.title} toggle active={t.active} onClick={t.onClick} />)}
       {fold && (
         <span className="bd-drop-wrap bd-bottom-more">
-          <IconBtn name="more" title="Вигляд і налаштування" menu active={menu === "view"} onClick={() => toggle("view")} />
+          <IconBtn name="tune" title="Вигляд: аркуш, сітка, прилипання, стилус" menu active={menu === "view"} onClick={() => toggle("view")} />
           {menu === "view" && (
             <div className="bd-menu bd-drop bd-drop-up" role="menu">
               {toggles.map((t) => (

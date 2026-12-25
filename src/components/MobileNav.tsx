@@ -2,13 +2,15 @@
 
 import { useState, useRef, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Bug, Menu, X, LogOut, UserRound } from "lucide-react";
+import { Bug, Heart, Menu, X, LogOut, UserRound, Send } from "lucide-react";
+import { DONATE_LABEL, DONATE_URL } from "@/lib/support";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useExamGuard } from "@/context/ExamGuardContext";
 import { canTutor, isEditor } from "@/lib/roles";
 import { NAV, ADMIN_NAV, isNavActive, navFor, tutorNavFor } from "@/components/AppSidebar";
 import { useHasTutor } from "@/hooks/useHasTutor";
+import { TELEGRAM_CHANNEL_URL } from "@/lib/telegram";
 
 /** `onReportBug` opens the bug-report dialog (owned by the app shell). */
 export function MobileNav({ onReportBug }: { onReportBug: () => void }) {
@@ -98,6 +100,24 @@ export function MobileNav({ onReportBug }: { onReportBug: () => void }) {
           {canTutor(userProfile?.role) && renderSection("Кабінет вчителя", tutorNavFor(userProfile?.role))}
           {isEditor(userProfile?.role) && renderSection("Адмін", ADMIN_NAV)}
 
+          {canTutor(userProfile?.role) && (
+            <>
+              <div className="my-1 h-px bg-foreground/10 mx-3" />
+              <a
+                href={TELEGRAM_CHANNEL_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-2 py-1.5 rounded-full text-sm w-full text-left font-semibold hover:bg-glass-strong transition-all"
+              >
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-[#2aabee] text-white">
+                  <Send size={15} className="-ml-0.5" />
+                </span>
+                Канал для вчителів
+              </a>
+            </>
+          )}
+
           {/* Profile + logout */}
           <div className="my-1 h-px bg-foreground/10 mx-3" />
           <button
@@ -112,6 +132,16 @@ export function MobileNav({ onReportBug }: { onReportBug: () => void }) {
             <UserRound size={16} />
             Профіль
           </button>
+          <a
+            href={DONATE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setOpen(false)}
+            className="flex items-center gap-3 px-4 py-2.5 rounded-full text-sm w-full text-left text-foreground/80 hover:text-foreground hover:bg-glass-strong transition-all"
+          >
+            <Heart size={16} />
+            {DONATE_LABEL}
+          </a>
           <button
             onClick={() => {
               setOpen(false);

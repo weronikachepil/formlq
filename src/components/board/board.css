@@ -3160,12 +3160,8 @@ html.dark .mathboard .bd-insp.top .bd-hint-short {
 
 /* ================= Tablet: compact tool column and bottom bar ================= */
 /* View switches: inline on wide mouse screens, folded into ⋯ on tablets and narrow windows. */
-.mathboard .bd-bottom-inline,
-.mathboard .bd-bottom-keep {
-  display: contents;
-}
 .mathboard .bd-bottom-more {
-  display: none;
+  display: inline-flex;
 }
 .mathboard .bd-bottom .bd-menu.bd-drop-up {
   top: auto;
@@ -3173,14 +3169,6 @@ html.dark .mathboard .bd-insp.top .bd-hint-short {
   left: auto;
   right: -8px;
   width: 250px;
-}
-@media (pointer: coarse), (max-width: 1250px) {
-  .mathboard .bd-bottom-inline {
-    display: none;
-  }
-  .mathboard .bd-bottom-more {
-    display: inline-flex;
-  }
 }
 /* Tool column on touch: buttons keep their 44px tap size, the frame around them shrinks. */
 @media (pointer: coarse) and (min-width: 761px) {
@@ -3225,4 +3213,661 @@ html.dark .mathboard .bd-insp.top .bd-hint-short {
   .mathboard .bd-tools.folded {
     right: auto;
   }
+}
+
+/* ================= Pen / highlighter width, tool settings pop-overs ================= */
+.mathboard .bd-pop-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.mathboard :is(.bd, .board-bar) .bd-pop-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: var(--mb-ink);
+}
+.mathboard :is(.bd, .board-bar) .bd-pop-btn.on {
+  background: var(--mb-hover);
+}
+.mathboard .bd-width-dot {
+  display: block;
+  flex: none;
+  border-radius: 50%;
+}
+.mathboard .bd-width-val {
+  min-width: 2ch;
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mathboard .bd-pop {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  width: 264px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--mb-card);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+  border: var(--mb-glass-border, 1px solid var(--mb-line));
+  box-shadow: var(--mb-shadow-lg, 0 16px 56px rgba(40, 80, 90, 0.16));
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mathboard .bd-width {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mathboard .bd-width-preview {
+  position: relative;
+  height: 56px;
+  border-radius: 12px;
+  background: var(--mb-hover);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.mathboard .bd-width-preview svg {
+  width: 100%;
+  height: 100%;
+}
+.mathboard .bd-width-num {
+  position: absolute;
+  right: 10px;
+  bottom: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--mb-muted);
+}
+.mathboard .bd-range {
+  width: 100%;
+  height: 28px;
+  margin: 0;
+  accent-color: var(--mb-ink);
+  cursor: pointer;
+}
+.mathboard .bd-width-presets {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+}
+.mathboard .bd-width-presets .bd-w {
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+}
+.mathboard .bd-width-presets .bd-w i {
+  border-radius: 50%;
+}
+.mathboard .bd .bd-width-presets .bd-w.on {
+  background: var(--mb-hover);
+  box-shadow: inset 0 0 0 1.5px var(--mb-ink);
+}
+.mathboard :is(.bd, .board-bar) .bd-switch-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  text-align: left;
+}
+.mathboard :is(.bd, .board-bar) .bd-switch-row:hover {
+  background: var(--mb-hover);
+}
+.mathboard .bd-switch-tx {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mathboard .bd-switch-tx b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.mathboard .bd-switch-tx small {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--mb-muted);
+}
+.mathboard .bd-switch {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--mb-line);
+  transition: background 0.15s;
+}
+.mathboard .bd-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s;
+}
+.mathboard .bd-switch.on {
+  background: var(--mb-ink);
+}
+.mathboard .bd-switch.on::after {
+  transform: translateX(14px);
+}
+@media (pointer: coarse) {
+  .mathboard :is(.bd, .board-bar) .bd-pop-btn {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+/* In the side panel the width editor is inline, so it gets the panel's width. */
+.mathboard .bd-insp:not(.top) .bd-width {
+  width: 100%;
+}
+/* Phones: the slim bar sits at the bottom, so its pop-overs open upwards. */
+@media (max-width: 760px) {
+  .mathboard .bd-insp.top .bd-pop {
+    top: auto;
+    bottom: calc(100% + 12px);
+  }
+}
+
+/* ================= Page tabs right after the bottom bar ================= */
+/* The bar's real width comes from BottomBar (--bd-bottom-w), so tabs never slide under it. */
+@media (min-width: 761px) {
+  .mathboard .bd-pages {
+    left: calc(14px + var(--bd-bottom-w, 330px) + 10px);
+    right: auto;
+    bottom: 14px;
+    transform: none;
+    min-width: 0;
+    max-width: calc(100% - var(--bd-bottom-w, 330px) - 100px);
+  }
+}
+/* ================= Page switcher: ‹ name 3/9 › + list ================= */
+.mathboard .bd-pages {
+  overflow: visible;
+  gap: 2px;
+}
+.mathboard .bd-pages > * {
+  flex: none;
+}
+.mathboard .bd .bd-page-pick {
+  max-width: 220px;
+  height: 34px;
+  padding: 0 10px 0 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.mathboard .bd-page-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mathboard .bd-page-count {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--mb-muted);
+}
+.mathboard .bd-pop.up {
+  top: auto;
+  bottom: calc(100% + 14px);
+}
+.mathboard .bd-pages .bd-pop {
+  width: 260px;
+  padding: 6px;
+  gap: 0;
+}
+.mathboard .bd-page-list {
+  max-height: min(50vh, 360px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mathboard .bd .bd-page-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14px;
+}
+.mathboard .bd .bd-page-row:hover {
+  background: var(--mb-hover);
+}
+.mathboard .bd .bd-page-row.on {
+  background: var(--mb-ink);
+  color: #fff;
+}
+html.dark .mathboard .bd .bd-page-row.on {
+  background: var(--mb-accent);
+}
+.mathboard .bd-page-row-n {
+  min-width: 2ch;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.6;
+}
+.mathboard .bd-page-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mathboard .bd-page-actions {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mb-line);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.mathboard .bd .bd-page-act {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: left;
+}
+.mathboard .bd .bd-page-act:hover {
+  background: var(--mb-hover);
+}
+/* Plain red text at rest (the global button.danger fills it pink, as if it were hovered). */
+.mathboard .bd .bd-page-act.danger {
+  color: var(--mb-danger);
+  background: transparent;
+}
+.mathboard .bd .bd-page-act.danger:hover {
+  background: var(--mb-danger-soft);
+}
+@media (pointer: coarse) {
+  .mathboard .bd .bd-page-row,
+  .mathboard .bd .bd-page-act {
+    min-height: 44px;
+  }
+}
+
+/* ================= Eraser ================= */
+/* An eraser is drawn as its outline: it removes, it doesn't paint. */
+.mathboard .bd-width-ring {
+  background: transparent !important;
+  box-shadow: inset 0 0 0 1.5px var(--mb-ink);
+}
+.mathboard .bd-width-preview {
+  color: var(--mb-ink);
+}
+/* Two-option switch («Частину / Штрих»): one quiet group, the chosen side raised. */
+.mathboard .bd-seg {
+  display: inline-flex;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 999px;
+  background: var(--mb-hover);
+}
+.mathboard .bd .bd-seg > button {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mb-muted);
+  white-space: nowrap;
+}
+.mathboard .bd .bd-seg > button.on {
+  background: var(--mb-ink);
+  color: #fff;
+}
+html.dark .mathboard .bd .bd-seg > button.on {
+  background: var(--mb-accent);
+}
+@media (pointer: coarse) {
+  .mathboard .bd .bd-seg > button {
+    height: 38px;
+  }
+}
+
+/* Read by screen readers, not shown (and out of the flex flow, so it adds no gap). */
+.mathboard .bd-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.mathboard .bd-pop.end {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+.mathboard :is(.bd, .board-bar) .bd-switch-row:disabled {
+  opacity: 0.45;
+  cursor: default;
+  background: transparent;
+}
+
+/* ================= Board page top bar: slim, owner controls folded ================= */
+.mathboard .board-bar {
+  gap: 8px;
+  min-height: 52px;
+  padding: 6px 8px 6px 6px;
+}
+.mathboard .board-bar .title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 17px;
+}
+.mathboard .board-bar > a.bb-back {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--mb-ink);
+}
+.mathboard .board-bar > a.bb-back:hover {
+  background: #f1f3f3;
+  text-decoration: none;
+}
+.mathboard .board-bar .bb-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+/* All three owner buttons share one quiet look; the link is the main one. */
+.mathboard .board-bar .bb-actions > button,
+.mathboard .board-bar .bb-actions > .bd-pop-wrap > .bd-pop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: #f1f3f3;
+  color: var(--mb-ink);
+  box-shadow: none;
+}
+.mathboard .board-bar .bb-actions .bb-icon {
+  padding: 0;
+  justify-content: center;
+}
+.mathboard .board-bar .bb-actions .bb-primary {
+  background: var(--mb-ink);
+  color: #fff;
+}
+/* Students restricted: the access button says so in colour (and in words). */
+.mathboard .board-bar .bb-actions .bd-pop-btn.bb-restricted {
+  background: #fff4d6;
+  color: #946200;
+}
+/* Rows inside the bar's pop-overs are plain list rows, not dark pills. */
+.mathboard .board-bar .bd-pop button {
+  background: none;
+  color: var(--mb-ink);
+  box-shadow: none;
+  font-weight: inherit;
+}
+.mathboard .board-bar .bd-pop button:hover {
+  background: var(--mb-hover);
+}
+.mathboard .board-bar .bb-actions > button:hover,
+.mathboard .board-bar .bb-actions > .bd-pop-wrap > .bd-pop-btn:hover {
+  background: #e6e9e9;
+}
+.mathboard .board-bar .bb-actions > .bb-primary:hover {
+  background: #274349;
+}
+.mathboard .board-bar .bd-pop {
+  width: 320px;
+  padding: 6px;
+  gap: 2px;
+}
+html.dark .mathboard .board-bar .bb-actions > button,
+html.dark .mathboard .board-bar .bb-actions > .bd-pop-wrap > .bd-pop-btn {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--mb-ink);
+}
+html.dark .mathboard .board-bar .bb-actions .bb-primary {
+  background: var(--mb-accent);
+  color: #fff;
+}
+@media (max-width: 1100px) {
+  .mathboard .board-bar {
+    margin: 8px 8px 0;
+    min-height: 48px;
+    padding: 4px 6px 4px 4px;
+  }
+  .mathboard .board-canvas {
+    margin: 8px;
+  }
+}
+/* Phones: words go, icons stay (each keeps its name for touch and screen readers). */
+@media (max-width: 640px) {
+  .mathboard .board-bar .bb-actions .bb-label {
+    display: none;
+  }
+  .mathboard .board-bar .bb-actions > button,
+.mathboard .board-bar .bb-actions > .bd-pop-wrap > .bd-pop-btn {
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    justify-content: center;
+  }
+}
+/* Phones: the access pop-over hangs from the whole bar, not from its button,
+   so it never runs off the left edge. */
+@media (max-width: 640px) {
+  .mathboard .board-bar {
+    position: relative;
+  }
+  .mathboard .board-bar .bb-actions .bd-pop-wrap {
+    position: static;
+  }
+  .mathboard .board-bar .bd-pop.end {
+    left: auto;
+    right: 0;
+    width: min(320px, calc(100vw - 16px));
+    transform: none;
+  }
+}
+/* First-use hint on an empty page: quiet, centred, never in the way of the pen. */
+.mathboard .bd-empty {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  width: min(440px, calc(100% - 140px));
+  pointer-events: none;
+  user-select: none;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--mb-muted);
+  animation: bd-empty-in 0.4s ease 0.3s both;
+}
+.mathboard .bd-empty p {
+  margin: 0;
+  text-wrap: balance;
+}
+.mathboard .bd-empty-title {
+  margin-bottom: 4px !important;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--mb-ink);
+}
+.mathboard .bd-empty-keys {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 16px;
+  margin-top: 12px !important;
+  font-size: 12px;
+}
+.mathboard .bd-empty kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  border: 1px solid var(--mb-line);
+  background: var(--mb-card, #fff);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--mb-ink);
+}
+@keyframes bd-empty-in {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mathboard .bd-empty { animation: none; }
+}
+/* Held buttons show their name (useInstantTips); no iOS callout or text selection on top. */
+.mathboard .bd button {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Top bar «save» menu rows: icon, name, and what the file holds. */
+.mathboard .board-bar .bd-pop:has(.bb-row) {
+  width: 260px;
+}
+.mathboard .board-bar .bd-pop .bb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border-radius: 12px;
+  text-align: left;
+}
+.mathboard .board-bar .bb-row > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.mathboard .board-bar .bb-row b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.mathboard .board-bar .bb-row small {
+  font-size: 12px;
+  color: var(--mb-muted);
+}
+.mathboard .board-bar .bb-row svg {
+  flex: none;
+  color: var(--mb-muted);
+}
+.mathboard .board-bar .bb-actions > .bd-pop-wrap > .bd-pop-btn.bb-icon {
+  padding: 0;
+  width: 40px;
+  justify-content: center;
+}
+@media (max-width: 640px) {
+  .mathboard .board-bar .bb-actions > .bd-pop-wrap > .bd-pop-btn.bb-icon {
+    width: 44px;
+  }
+}
+/* ===== Tool menus (Фігури, Геометрія, Вставити, Урок): the same flat rows as the pen,
+   eraser and top-bar pop-overs — no card around every item, a quiet grey on hover,
+   an ink ring on the chosen one. ===== */
+.mathboard .bd .bd-menus :is(.bd-item, .bd-shape, .bd-row, .bd-cell) {
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  color: var(--mb-ink);
+}
+.mathboard .bd .bd-menus :is(.bd-item, .bd-shape, .bd-row, .bd-cell):hover {
+  background: var(--mb-hover);
+  color: var(--mb-ink);
+  box-shadow: none;
+}
+.mathboard .bd .bd-menus :is(.bd-shape, .bd-cell):hover svg {
+  color: var(--mb-ink);
+}
+.mathboard .bd .bd-menus :is(.bd-item, .bd-shape, .bd-cell).on {
+  background: var(--mb-hover);
+  box-shadow: inset 0 0 0 1.5px var(--mb-ink);
+  color: var(--mb-ink);
+}
+.mathboard .bd .bd-menus .bd-shape.on svg {
+  color: var(--mb-ink);
+}
+.mathboard .bd .bd-menus .bd-item {
+  padding: 6px 8px;
+  border-radius: 12px;
+}
+.mathboard .bd .bd-menus .bd-item-ic,
+.mathboard .bd .bd-menus .bd-item:is(:hover, .on) .bd-item-ic,
+.mathboard .bd .bd-menus .bd-item-static:hover .bd-item-ic {
+  width: 30px;
+  height: 30px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--mb-ink);
+}
+.mathboard .bd .bd-menus .bd-item-tx b {
+  font-weight: 500;
+}
+/* Tabs hug their words in every menu (the lesson menu stretched its two). */
+.mathboard .bd .bd-menus .bd-tab {
+  flex: 0 0 auto;
+}
+html.dark .mathboard .bd .bd-menus :is(.bd-item, .bd-shape, .bd-row, .bd-cell) {
+  background: transparent;
+}
+html.dark .mathboard .bd .bd-menus :is(.bd-item, .bd-shape, .bd-row, .bd-cell):hover,
+html.dark .mathboard .bd .bd-menus :is(.bd-item, .bd-shape, .bd-cell).on {
+  background: rgba(255, 255, 255, 0.08);
+}
+/* The corner bar has nothing to hold when the save button lives in the top bar and nobody
+   else is here: no empty white pill (its live region stays for screen readers). */
+.mathboard .bd-people:not(:has(> :not(.bd-sr-only))) {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+/* A tint that shows on white and on glass alike (--mb-field is near-white in the glass theme). */
+.mathboard {
+  --mb-hover: rgba(20, 38, 42, 0.06);
+}
+html.dark .mathboard {
+  --mb-hover: rgba(255, 255, 255, 0.08);
 }

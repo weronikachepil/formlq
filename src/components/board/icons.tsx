@@ -98,8 +98,10 @@ const ICONS = {
   ),
   laser: (
     <>
-      <circle cx="12" cy="12" r="3.2" fill="currentColor" />
-      <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+      {/* A pointer stick with a glowing dot — not a sun ("brightness"). */}
+      <path d="M3.5 20.5l8.8-8.8" strokeWidth="2.6" />
+      <circle cx="15.5" cy="8.5" r="2.3" fill="currentColor" />
+      <path d="M15.5 2.8v1.6M21.2 8.5h-1.6M19.5 4.5l-1.1 1.1M11.5 4.5l1.1 1.1M19.5 12.5l-1.1-1.1" />
     </>
   ),
   ruler: <path d="M3 15L15 3l6 6L9 21zM7 11l2 2M10 8l1.6 1.6M13 5l2 2M5 13.5l1.5 1.5" />,
@@ -307,10 +309,24 @@ const ICONS = {
       <circle cx="12" cy="12" r="3" />
     </>
   ),
+  star: <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" />,
+  star_on: <path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="currentColor" />,
   history: (
     <>
       <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5" />
       <path d="M12 7v5l3 2" />
+    </>
+  ),
+  chevron_down: <path d="M6 9l6 6 6-6" />,
+  chevron_left: <path d="M15 6l-6 6 6 6" />,
+  chevron_right: <path d="M9 6l6 6-6 6" />,
+  link: <path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" />,
+  /** Settings of a tool: two sliders. */
+  tune: (
+    <>
+      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+      <circle cx="16" cy="7" r="2" />
+      <circle cx="8" cy="17" r="2" />
     </>
   ),
 } satisfies Record<string, ReactNode>;

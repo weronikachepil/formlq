@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Lesson, lessonEndMs, lessonStatus } from "@/lib/lessons";
 import type { Homework } from "@/lib/tutor";
@@ -130,13 +130,19 @@ export function TimeGridView({
     return map;
   }, [homework, rangeStart, rangeEnd]);
 
-  // Scroll once per range: ~1h before now (today visible) or before the first lesson.
+  // Scroll once per range (and once more when its lessons arrive): to ~1h before now when
+  // now is inside the grid's hours; otherwise to today's next lesson, or the week's first.
   const nowInRange = now >= rangeStart && now < rangeEnd;
-  const firstHour = inRange.length
-    ? Math.min(...inRange.map((l) => l.start.toDate().getHours()))
-    : 8;
-  const targetHour = (nowInRange ? new Date(now).getHours() : firstHour) - 1;
-  const rangeKey = `${rangeStart}:${days.length}`;
+  const targetHour = useMemo(() => {
+    const t = new Date(now);
+    const h = t.getHours();
+    if (nowInRange && h >= startHour && h < endHour) return h - 1;
+    const live = inRange.filter((l) => lessonStatus(l) !== "canceled");
+    const todayNext = nowInRange ? live.filter((l) => sameDay(l.start.toDate(), t) && lessonEndMs(l) > now) : [];
+    const pool = todayNext.length ? todayNext : live;
+    return pool.length ? Math.min(...pool.map((l) => l.start.toDate().getHours())) - 1 : 8;
+  }, [now, nowInRange, inRange, startHour, endHour]);
+  const rangeKey = `${rangeStart}:${days.length}:${inRange.length > 0}`;
   const scrolledFor = useRef<string | null>(null);
   useEffect(() => {
     const el = scrollRef.current;
@@ -144,6 +150,36 @@ export function TimeGridView({
     scrolledFor.current = rangeKey;
     el.scrollTop = Math.max(0, (targetHour - startHour) * HOUR_H);
   }, [rangeKey, targetHour, startHour]);
+
+  // Visible slice of the grid (px from its top), for the "lessons above / below" hints.
+  const headRef = useRef<HTMLDivElement>(null);
+  const [vis, setVis] = useState<{ top: number; bottom: number } | null>(null);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    let raf = 0;
+    const measure = () => {
+      raf = 0;
+      const head = headRef.current?.offsetHeight ?? 0;
+      setVis({ top: el.scrollTop, bottom: el.scrollTop + el.clientHeight - head });
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(measure);
+    };
+    schedule();
+    el.addEventListener("scroll", schedule, { passive: true });
+    const ro = new ResizeObserver(schedule);
+    ro.observe(el);
+    if (headRef.current) ro.observe(headRef.current);
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      el.removeEventListener("scroll", schedule);
+      ro.disconnect();
+    };
+  }, []);
+  const yOf = (ms: number) => ((minutesOfDay(new Date(ms)) - startHour * 60) / 60) * HOUR_H;
+  const scrollToY = (y: number) =>
+    scrollRef.current?.scrollTo({ top: Math.max(0, y - HOUR_H / 2), behavior: "smooth" });
 
   const today = new Date(now);
   const nowTop = ((minutesOfDay(today) - startHour * 60) / 60) * HOUR_H;
@@ -155,7 +191,7 @@ export function TimeGridView({
   return (
     <div ref={scrollRef} className="relative h-full overflow-y-auto overscroll-contain">
       {/* Sticky header: weekday + date, then the deadlines row. */}
-      <div className="sticky top-0 z-40 bg-popover border-b border-border">
+      <div ref={headRef} className="sticky top-0 z-40 bg-popover border-b border-border">
         <div className="flex">
           <div className={cn(GUTTER, "shrink-0")} />
           <div className="grid flex-1" style={colTemplate}>
@@ -170,6 +206,7 @@ export function TimeGridView({
                   disabled={single}
                   className={cn(
                     "flex flex-col items-center gap-0.5 pt-2 pb-1.5 border-l border-border/60 first:border-l-0 transition-colors",
+                    isToday && !single && "bg-primary/[0.04]",
                     !single && "hover:bg-muted/60",
                     single && "items-start pl-3",
                   )}
@@ -278,6 +315,7 @@ export function TimeGridView({
                 key={d.getTime()}
                 className={cn(
                   "relative border-l border-border/60 first:border-l-0 touch-pan-y",
+                  isToday && !single && "bg-primary/[0.04]",
                   editable && "cursor-cell",
                 )}
                 onPointerDown={editable ? slot.onPointerDown : undefined}
@@ -326,6 +364,8 @@ export function TimeGridView({
                   );
                 })}
 
+                {vis && <HiddenHints items={columns[i]} vis={vis} yOf={yOf} onGo={scrollToY} />}
+
                 {isToday && nowVisible && (
                   <div className="absolute inset-x-0 z-30 pointer-events-none" style={{ top: nowTop }}>
                     <div className="h-[1.5px] -translate-y-1/2 bg-chart-5" />
@@ -338,5 +378,46 @@ export function TimeGridView({
         </div>
       </div>
     </div>
+  );
+}
+
+/** "↑ 08:00" / "↓ 17:50 +2" pills at a column's edges for lessons scrolled out of view. */
+function HiddenHints({
+  items,
+  vis,
+  yOf,
+  onGo,
+}: {
+  items: { item: Lesson; startMs: number; endMs: number }[];
+  vis: { top: number; bottom: number };
+  yOf: (ms: number) => number;
+  onGo: (y: number) => void;
+}) {
+  const live = items.filter((e) => lessonStatus(e.item) !== "canceled");
+  const above = live.filter((e) => yOf(e.endMs) <= vis.top + 28).sort((a, b) => b.startMs - a.startMs);
+  const below = live.filter((e) => yOf(e.startMs) >= vis.bottom - 28).sort((a, b) => a.startMs - b.startMs);
+  const pill = (list: typeof live, dir: "up" | "down") => {
+    const first = list[0];
+    const y = yOf(first.startMs);
+    const word = list.length === 1 ? "урок" : list.length < 5 ? "уроки" : "уроків";
+    return (
+      <button
+        type="button"
+        onPointerDown={(e) => e.stopPropagation()}
+        onClick={() => onGo(y)}
+        title={`Ще ${list.length} ${word} ${dir === "up" ? "вище" : "нижче"} — показати`}
+        className="absolute left-1/2 z-[35] -translate-x-1/2 inline-flex items-center gap-0.5 whitespace-nowrap rounded-full bg-foreground px-2 py-0.5 text-[10px] font-semibold tabular-nums text-background shadow-md transition-transform hover:scale-105"
+        style={dir === "up" ? { top: vis.top + 4 } : { top: vis.bottom - 24 }}
+      >
+        {dir === "up" ? "↑" : "↓"} {formatHm(new Date(first.startMs))}
+        {list.length > 1 && <span className="opacity-70">+{list.length - 1}</span>}
+      </button>
+    );
+  };
+  return (
+    <>
+      {above.length > 0 && pill(above, "up")}
+      {below.length > 0 && pill(below, "down")}
+    </>
   );
 }

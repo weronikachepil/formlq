@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import type { Homework } from "@/lib/tutor";
@@ -11,6 +11,8 @@ import { cn } from "@/lib/utils";
 const CHART_LIMIT = 12;
 /** Size of the two windows compared for the trend (latest N vs the N before). */
 const TREND_WINDOW = 3;
+/** A smaller change is ordinary ups and downs: said in grey, not in alarm red / green. */
+const TREND_NOTABLE = 10;
 
 interface Point {
   id: string;
@@ -42,6 +44,9 @@ const avg = (xs: number[]) => xs.reduce((s, x) => s + x, 0) / xs.length;
 
 /** Progress over completed homework: average, best, trend and a per-attempt chart. */
 export function ResultsProgress({ homework, results, hrefOf }: ResultsProgressProps) {
+  // Touch screens have no hover: the first tap on a bar shows its details, the second opens it.
+  const [picked, setPicked] = useState<string | null>(null);
+  const touch = useRef(false);
   const points = useMemo<Point[]>(() => {
     const list: Point[] = [];
     for (const hw of homework) {
@@ -64,7 +69,7 @@ export function ResultsProgress({ homework, results, hrefOf }: ResultsProgressPr
 
   const pcts = points.map((p) => p.pct);
   const average = Math.round(avg(pcts));
-  const best = Math.max(...pcts);
+  const recent = Math.round(avg(pcts.slice(-TREND_WINDOW)));
   const trend =
     points.length >= TREND_WINDOW * 2
       ? Math.round(avg(pcts.slice(-TREND_WINDOW)) - avg(pcts.slice(-TREND_WINDOW * 2, -TREND_WINDOW)))
@@ -82,23 +87,27 @@ export function ResultsProgress({ homework, results, hrefOf }: ResultsProgressPr
         </div>
         <div className="flex gap-6 text-center">
           <Stat value={`${average}%`} label="середній" />
-          <Stat value={`${best}%`} label="найкращий" />
+          {/* Where the student is now, not a one-off best. */}
+          <Stat
+            value={`${recent}%`}
+            label={points.length > TREND_WINDOW ? `останні ${TREND_WINDOW}` : "зараз"}
+          />
           {trend !== null && (
-            <div title={`Середнє останніх ${TREND_WINDOW} проти ${TREND_WINDOW} попередніх, у відсоткових пунктах`}>
+            <div title={`Середнє останніх ${TREND_WINDOW} завдань проти ${TREND_WINDOW} попередніх, у відсоткових пунктах`}>
               <p
                 className={cn(
                   "inline-flex items-center gap-1 font-heading text-2xl font-bold leading-none tabular-nums",
-                  trend > 0 && "text-green-600 dark:text-green-400",
-                  trend < 0 && "text-red-600 dark:text-red-400",
-                  trend === 0 && "text-muted-foreground",
+                  trend >= TREND_NOTABLE && "text-green-600 dark:text-green-400",
+                  trend <= -TREND_NOTABLE && "text-red-600 dark:text-red-400",
+                  Math.abs(trend) < TREND_NOTABLE && "text-muted-foreground",
                 )}
               >
                 {trend > 0 ? <TrendingUp size={16} /> : trend < 0 ? <TrendingDown size={16} /> : null}
                 {trend === 0 ? "=" : `${trend > 0 ? "+" : "−"}${Math.abs(trend)}`}
               </p>
-              {/* A bare "0" read as "no progress at all"; say what it measures. */}
+              {/* Says what it is compared with, instead of the jargon «п.п.». */}
               <p className="text-[11px] text-muted-foreground mt-1">
-                {trend === 0 ? "без змін" : "зміна, п.п."}
+                {trend === 0 ? "як і раніше" : `до попередніх ${TREND_WINDOW}`}
               </p>
             </div>
           )}
@@ -131,10 +140,20 @@ export function ResultsProgress({ homework, results, hrefOf }: ResultsProgressPr
           >
             {shown.map((p) => {
               const isLast = p === last;
+              const open = picked === p.id;
               return (
                 <Link
                   key={p.id}
                   href={p.href}
+                  onPointerDown={(e) => {
+                    touch.current = e.pointerType !== "mouse";
+                  }}
+                  onClick={(e) => {
+                    if (!touch.current || open) return;
+                    e.preventDefault();
+                    setPicked(p.id);
+                  }}
+                  onBlur={() => setPicked((x) => (x === p.id ? null : x))}
                   role="listitem"
                   aria-label={`${p.title}: ${p.score}, ${p.pct}%`}
                   className="group relative flex-1 max-w-24 h-full flex items-end outline-none"
@@ -143,22 +162,28 @@ export function ResultsProgress({ homework, results, hrefOf }: ResultsProgressPr
                     className={cn(
                       "relative w-full rounded-t-[6px] transition-colors group-hover:bg-primary group-focus-visible:bg-primary",
                       // Soft lavender history, the latest result in ink.
-                      isLast ? "bg-primary" : "bg-lavender",
+                      isLast || open ? "bg-primary" : "bg-lavender",
                     )}
                     style={{ height: `${Math.max(p.pct, 2)}%` }}
                   >
                     {/* Selective direct label: only the latest result. */}
-                    {isLast && (
+                    {isLast && !picked && (
                       <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 text-[11px] font-semibold tabular-nums group-hover:invisible">
                         {p.pct}%
                       </span>
                     )}
                   </span>
-                  <span className="pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-10 hidden group-hover:block group-focus-visible:block w-max max-w-48 rounded-[10px] border border-border/60 bg-popover text-popover-foreground px-2.5 py-1.5 text-[11px] shadow-md">
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 mb-1.5 z-10 w-max max-w-48 rounded-[10px] border border-border/60 bg-popover text-popover-foreground px-2.5 py-1.5 text-[11px] shadow-md",
+                      open ? "block" : "hidden group-hover:block group-focus-visible:block",
+                    )}
+                  >
                     <span className="block font-semibold truncate">{p.title}</span>
                     <span className="block text-muted-foreground tabular-nums">
                       {p.score} · {p.pct}%{p.at ? ` · ${shortDate(p.at)}` : ""}
                     </span>
+                    {open && <span className="block font-semibold text-primary">Торкніться ще раз, щоб відкрити</span>}
                   </span>
                 </Link>
               );

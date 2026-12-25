@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { Send, X } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-
-const CHANNEL_URL = "https://t.me/+QKzVYue4pR41YzE6";
+import { TELEGRAM_CHANNEL_URL as CHANNEL_URL } from "@/lib/telegram";
 /** Set once the tutor closes the card (× or «Не зараз»): it isn't shown again. It never closes by itself. */
 const SEEN_KEY = "formlq-tg-promo-seen";
 /** After the site intro (SiteIntro) has finished writing the logo. */

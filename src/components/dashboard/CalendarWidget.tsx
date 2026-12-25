@@ -10,14 +10,24 @@ import { tutorsOf } from "@/components/calendar/student/student-mode";
 import { makeColorOf } from "@/components/calendar/tutor/colors";
 import { StudentColorsProvider } from "@/components/calendar/tutor/student-colors";
 import { useNow } from "@/components/calendar/tutor/useNow";
+import { subscribeStudentPackages, type LessonPackage } from "@/lib/payments";
+import { PackageBalanceCard } from "@/components/payments/PackageBalanceCard";
 
 const LIMIT = 4;
 
-/** Dashboard card: the student's next lessons + link to the full calendar. */
+/** Dashboard cards: the student's next lessons + link to the full calendar, and their package. */
 export function CalendarWidget({ userId }: { userId: string }) {
   const [lessons, setLessons] = useState<Lesson[] | null>(null);
+  const [packages, setPackages] = useState<LessonPackage[]>([]);
+  const now = useNow();
   useEffect(() => subscribeStudentLessons(userId, setLessons), [userId]);
-  return <UpcomingLessonsCard lessons={lessons} />;
+  useEffect(() => subscribeStudentPackages(userId, setPackages), [userId]);
+  return (
+    <>
+      <UpcomingLessonsCard lessons={lessons} />
+      {lessons && <PackageBalanceCard lessons={lessons} packages={packages} now={now} />}
+    </>
+  );
 }
 
 /** Presentational part of `CalendarWidget` (`null` lessons = loading). */

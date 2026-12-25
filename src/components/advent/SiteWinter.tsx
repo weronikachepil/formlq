@@ -15,7 +15,7 @@ import "./site-winter.css";
  * which have their own.
  */
 
-const OFF_PREFIXES = ["/board", "/dashboard/exam", "/t/", "/a/", "/advent", "/dashboard/advent", "/admin/questions"];
+const OFF_PREFIXES = ["/board", "/dev/board", "/dashboard/exam", "/t/", "/a/", "/advent", "/dashboard/advent", "/admin/questions"];
 const SNOW_KEY = "formlq-snow";
 
 const listeners = new Set<() => void>();

@@ -7,7 +7,8 @@ import { usePageHeader } from "@/context/HeaderContext";
 import { isEditor } from "@/lib/roles";
 import { IconButton } from "@/components/ui/icon-button";
 import { getResult, updateResult, TestResult } from "@/lib/tests";
-import { getHomework, deleteHomework, setHomeworkDue, Homework } from "@/lib/tutor";
+import { getHomework, deleteHomework, setHomeworkDue, subscribeHomework, Homework } from "@/lib/tutor";
+import { TaskReview } from "@/components/homework/TaskReview";
 import { DueEditor } from "@/components/homework/DueEditor";
 import { ResultsView } from "@/components/exam/ResultsView";
 import { SpinnerPage } from "@/components/ui/spinner";
@@ -15,7 +16,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useReferenceDrawer } from "@/context/ReferenceDrawerContext";
 import Link from "next/link";
 import { Trash2, FileText, ChevronRight } from "lucide-react";
-import { getHomeworkStatusMeta, isHomeworkOverdue } from "@/lib/homework-status";
+import { homeworkStatusMeta, isHomeworkOverdue } from "@/lib/homework-status";
 import { pluralize, PLURAL } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/components/calendar/tutor/useNow";
@@ -59,6 +60,15 @@ export default function TutorHomeworkReviewPage() {
     })();
   }, [id, user, userProfile, router]);
 
+  // A written task changes on the student's side (photos, «Здати»): keep it live.
+  const isTask = homework?.source === "task";
+  useEffect(() => {
+    if (!isTask) return;
+    return subscribeHomework(id, (hw) => {
+      if (hw) setHomework(hw);
+    });
+  }, [isTask, id]);
+
   async function saveComment(questionId: string, value: string) {
     if (!result) return;
     const next = { ...comments, [questionId]: value };
@@ -79,13 +89,14 @@ export default function TutorHomeworkReviewPage() {
   if (loading) return <SpinnerPage />;
   if (!homework) return null;
 
-  const status = getHomeworkStatusMeta(homework.status, "tutor");
+  const status = homeworkStatusMeta(homework, "tutor");
   const overdue = isHomeworkOverdue(homework, now);
   const total = homework.questions?.length ?? 0;
   const answered = Object.values(homework.progress?.answers ?? {}).filter((a) => a !== "").length;
   const facts = [
     total ? pluralize(total, PLURAL.question) : null,
     homework.durationMinutes ? `${homework.durationMinutes} хв` : null,
+    isTask ? (homework.maxScore ? `своє завдання · оцінка з ${homework.maxScore}` : "своє завдання · без балу") : null,
     homework.assignId && homework.groupName ? `група «${homework.groupName}»` : null,
   ].filter(Boolean);
 
@@ -148,7 +159,9 @@ export default function TutorHomeworkReviewPage() {
         </div>
       </div>
 
-      {homework.status !== "completed" || !result ? (
+      {isTask ? (
+        <TaskReview key={homework.review?.reviewedAt?.toMillis() ?? 0} hw={homework} />
+      ) : homework.status !== "completed" || !result ? (
         // Not done yet: one calm card saying how far the student got.
         <div className="rounded-[18px] bg-card p-5 sm:p-6">
           <p className="font-semibold">

@@ -22,6 +22,7 @@ import { QUIZ_W, gradeQuiz } from "./quiz";
 import type {
   BoardObject,
   BoardPrefs,
+  PenPreset,
   Bounds,
   Camera,
   ChartKind,
@@ -80,6 +81,14 @@ export const PAPER_H = 1120;
 export const PAPER_CELL = CELL / 2;
 const MAX_Z = 12;
 const PREF_KEY = "mathboard_prefs";
+/** Most favourite pens kept (keys 1–5). */
+export const MAX_PENS = 5;
+/** Favourite pens before the user saves their own: black for writing, red for corrections, blue. */
+const DEFAULT_PENS: PenPreset[] = [
+  { c: "#1d1b2e", s: 2 },
+  { c: "#e03131", s: 4 },
+  { c: "#1971c2", s: 4 },
+];
 const OWNER_ONLY = new Set<ObjectType>(["stamp", "task", "poll", "timer", "quiz"]);
 const ACCENT = "#6d3df0";
 
@@ -242,6 +251,8 @@ export interface BoardState {
   nlEdit: string | null;
   srcEdit: string | null;
   pdfAsk: PdfAskState | null;
+  /** Nothing drawn or placed on the current page yet (for the first-use hint). */
+  pageEmpty: boolean;
 }
 
 /** One cell of the results table; grade fields are missing when the question has no key. */
@@ -407,7 +418,7 @@ export class MathBoard {
   sel = new Set<string>();
   tool = "select";
   style: DrawStyle = { c: "#1d1b2e", s: 4, f: null, dash: false, fs: 28, mfs: 36, ff: "comfortaa", b: false, i: false, hc: "#ffd43b", hs: 24 };
-  prefs: BoardPrefs = { grid: "squares", snap: false, keep: false, recognize: true, stylusOnly: false, eraser: 10, pressure: true, eraseParts: true, ...loadPrefs() };
+  prefs: BoardPrefs = { grid: "squares", snap: false, keep: false, recognize: true, stylusOnly: false, eraser: 10, pressure: true, eraseParts: true, pens: DEFAULT_PENS, ...loadPrefs() };
   baseCanEdit: boolean;
   uid: string;
   protect = true;
@@ -1314,6 +1325,18 @@ export class MathBoard {
     return this._objsList;
   }
 
+  private _emptyKey = "";
+  private _empty = true;
+  /** True when the current page has no objects (cached per store version and page). */
+  pageEmpty(): boolean {
+    const key = this.store.version + ":" + this.page;
+    if (key !== this._emptyKey) {
+      this._emptyKey = key;
+      this._empty = !this.store.all().some((o) => o.type !== "page" && (o.pg || "p1") === this.page);
+    }
+    return this._empty;
+  }
+
   pages(): PageSummary[] {
     if (this._pagesV === this.store.version && this._pagesList) return this._pagesList;
     this._pagesV = this.store.version;
@@ -1957,6 +1980,15 @@ export class MathBoard {
       for (const o of objs) t.set(o.id, { ...o, ...patch });
       t.done();
     }
+    this.emit();
+  }
+
+  /** Pick favourite pen i: the pen tool with its colour and width (the selection is left as is). */
+  usePen(i: number): void {
+    const p = this.prefs.pens[i];
+    if (!p || !this.canEdit) return;
+    if (this.tool !== "pen") this.setTool("pen");
+    this.style = { ...this.style, c: p.c, s: p.s };
     this.emit();
   }
 
@@ -3036,6 +3068,7 @@ export class MathBoard {
     if (e.key === "-" || e.key === "_") { this.zoomBy(0.8); return; }
     if (e.key === "0") { this.resetZoom(); return; }
     if (e.key === "!" || (e.key === "1" && e.shiftKey)) { this.zoomToFit(); return; }
+    if (/^[1-5]$/.test(e.key) && !e.altKey) { this.usePen(+e.key - 1); return; }
     const map: Record<string, string> = { v: "select", h: "hand", p: "pen", m: "highlighter", e: "eraser", l: "line", a: "arrow", o: "ellipse", r: "rect", g: "polygon", t: "text", f: "formula", b: "laser", c: "compass" };
     if (map[k] && !e.altKey) this.setTool(map[k]);
   }
@@ -3446,6 +3479,7 @@ export class MathBoard {
       nlEdit: this.nlEdit || null,
       srcEdit: this.srcEdit || null,
       pdfAsk: this.pdfAsk ? { name: this.pdfAsk.name, total: this.pdfAsk.total, start: this.pdfAsk.start, more: !!this.pdfAsk.more } : null,
+      pageEmpty: this.pageEmpty(),
     };
   }
 }
@@ -3460,7 +3494,15 @@ function groupCopyId(map: Map<string, string>, grp: string): string {
 }
 
 function loadPrefs(): Partial<BoardPrefs> {
-  try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}") as Partial<BoardPrefs>; } catch { return {}; }
+  try {
+    const p = JSON.parse(localStorage.getItem(PREF_KEY) || "{}") as Partial<BoardPrefs>;
+    // Saved by hand-edited or older storage: keep only well-formed pens.
+    if (p.pens !== undefined) {
+      if (Array.isArray(p.pens)) p.pens = p.pens.filter((x) => x && typeof x.c === "string" && typeof x.s === "number").slice(0, MAX_PENS);
+      else delete p.pens;
+    }
+    return p;
+  } catch { return {}; }
 }
 
 /** Laser trail; fades in about a second. Returns true while there is something to draw. */

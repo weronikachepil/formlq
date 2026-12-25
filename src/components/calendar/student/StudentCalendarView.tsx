@@ -21,6 +21,8 @@ import {
 } from "@/lib/calendar";
 import { MiniCalendar, type MiniCalendarTone } from "@/components/calendar/MiniCalendar";
 import { LessonViewModal } from "@/components/calendar/LessonViewModal";
+import type { LessonPackage } from "@/lib/payments";
+import { PackageBalanceCard } from "@/components/payments/PackageBalanceCard";
 import { CalendarToolbar } from "../tutor/CalendarToolbar";
 import { TimeGridView } from "../tutor/TimeGridView";
 import { MonthGridView } from "../tutor/MonthGridView";
@@ -33,6 +35,7 @@ import { makeStudentMode, tutorsOf } from "./student-mode";
 import { UpcomingLessons, upcomingLessons } from "./UpcomingLessons";
 
 const VIEW_KEY = "student-calendar-view";
+const NO_PACKAGES: LessonPackage[] = [];
 
 function initialView(): CalendarView {
   if (typeof window === "undefined") return "week";
@@ -47,6 +50,8 @@ function initialView(): CalendarView {
 }
 
 export interface StudentCalendarViewProps {
+  /** The student's packages (shown in the side column when there are any). */
+  packages?: LessonPackage[];
   lessons: Lesson[];
   homework: Homework[];
   /** Preview/testing: start on this view instead of the remembered one. */
@@ -56,7 +61,7 @@ export interface StudentCalendarViewProps {
 }
 
 /** Student's read-only schedule: the tutor calendar grid without editing, coloured per tutor. */
-export function StudentCalendarView({ lessons, homework, defaultView, defaultDate }: StudentCalendarViewProps) {
+export function StudentCalendarView({ lessons, homework, packages = NO_PACKAGES, defaultView, defaultDate }: StudentCalendarViewProps) {
   const now = useNow();
   const [view, setViewState] = useState<CalendarView>(() => defaultView ?? initialView());
   const [anchor, setAnchor] = useState(() => startOfDay(defaultDate ?? new Date()));
@@ -179,6 +184,8 @@ export function StudentCalendarView({ lessons, homework, defaultView, defaultDat
                 </div>
               )}
             </div>
+
+            <PackageBalanceCard lessons={lessons} packages={packages} now={now} />
 
             {multiTutor && (
               <div className="rounded-2xl border border-border/50 bg-card p-3 space-y-1.5">

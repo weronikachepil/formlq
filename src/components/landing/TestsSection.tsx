@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QuizCard, ScoreCard } from "./MockCards";
+import { TryTask } from "./TryTask";
 import { Ticks } from "./Ticks";
 import { ArrowIcon } from "./icons";
 
@@ -8,7 +8,7 @@ export function TestsSection() {
     <section id="tests">
       <div className="wrap split">
         <div>
-          <p className="eyebrow">01 / Тести</p>
+          <p className="eyebrow">Учням</p>
           <h2>Тести НМТ і від викладачів</h2>
           <p className="lead">
             Справжні завдання минулих сесій у форматі іспиту та тести для 5–11 класів. Помилка не
@@ -25,9 +25,8 @@ export function TestsSection() {
             Почати тренування <ArrowIcon />
           </Link>
         </div>
-        <div className="stack" aria-hidden="true">
-          <QuizCard />
-          <ScoreCard className="over" />
+        <div className="try-wrap">
+          <TryTask />
         </div>
       </div>
     </section>

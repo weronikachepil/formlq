@@ -1,7 +1,7 @@
 "use client";
 
 // Small mathboard buttons shared by the toolbar, menus and inspector.
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Icon } from "./icons";
 
 /**
@@ -237,5 +237,108 @@ export function MenuTabs<T extends string>({ label, tabs, tab, onPick }: { label
         </button>
       ))}
     </div>
+  );
+}
+
+/**
+ * A small pop-over anchored to its button: closes on a tap outside and on Esc (Esc is
+ * kept from the board, so it doesn't also clear the selection or the tool). A tap on the
+ * sheet only closes it, it doesn't draw. `children` may take `close` to shut it after a pick.
+ */
+export function Popover({
+  label,
+  button,
+  className,
+  up,
+  end,
+  menu,
+  disabled,
+  children,
+}: {
+  label: string;
+  button: ReactNode;
+  className?: string;
+  /** Opens above the button (bars at the bottom of the screen). */
+  up?: boolean;
+  /** Lines up with the button's right edge (buttons at the right edge of the screen). */
+  end?: boolean;
+  /** A list of choices rather than a small panel (for assistive tech). */
+  menu?: boolean;
+  disabled?: boolean;
+  children: ReactNode | ((close: () => void) => ReactNode);
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  const close = () => setOpen(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Element;
+      if (ref.current?.contains(t)) return;
+      setOpen(false);
+      if (t.closest?.(".bd-stage")) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    window.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("pointerdown", onDown, true);
+      window.removeEventListener("keydown", onKey, true);
+    };
+  }, [open]);
+
+  return (
+    <span ref={ref} className="bd-pop-wrap">
+      <button
+        type="button"
+        className={"bd-pop-btn" + (open ? " on" : "") + (className ? " " + className : "")}
+        title={label}
+        aria-label={label}
+        aria-haspopup={menu ? "menu" : "dialog"}
+        aria-expanded={open}
+        disabled={disabled}
+        onClick={() => setOpen(!open)}
+      >
+        {button}
+      </button>
+      {open && (
+        <div className={"bd-pop" + (up ? " up" : "") + (end ? " end" : "")} role={menu ? "menu" : "dialog"} aria-label={label}>
+          {typeof children === "function" ? children(close) : children}
+        </div>
+      )}
+    </span>
+  );
+}
+
+/** An on/off setting with a one-line explanation, for settings pop-overs. */
+export function SwitchRow({
+  title,
+  text,
+  on,
+  disabled,
+  onToggle,
+}: {
+  title: string;
+  text: string;
+  on: boolean;
+  disabled?: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button type="button" role="switch" aria-checked={on} disabled={disabled} className="bd-switch-row" onClick={onToggle}>
+      <span className="bd-switch-tx">
+        <b>{title}</b>
+        <small>{text}</small>
+      </span>
+      <span className={"bd-switch" + (on ? " on" : "")} aria-hidden />
+    </button>
   );
 }

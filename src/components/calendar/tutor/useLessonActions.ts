@@ -185,8 +185,8 @@ export function useLessonActions({ tutorId, tutorName, serverLessons, students, 
 
   const togglePaid = useCallback(
     (lesson: Lesson) => {
-      const paid = !lesson.paid;
-      return optimistic({ [lesson.id]: { paid } }, () => updateLesson(lesson.id, { paid }), "Не вдалося зберегти оплату");
+      const patch: Partial<Lesson> = { paid: !lesson.paid, paidAt: lesson.paid ? null : Timestamp.now() };
+      return optimistic({ [lesson.id]: patch }, () => updateLesson(lesson.id, patch), "Не вдалося зберегти оплату");
     },
     [optimistic],
   );

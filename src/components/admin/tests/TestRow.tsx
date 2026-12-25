@@ -50,21 +50,8 @@ interface TestRowProps {
   onMoveToNewFolder: () => void;
 }
 
-export const menuPopupCls = cn(
-  "min-w-56 max-w-72 max-h-80 overflow-y-auto rounded-[18px] border border-glass-edge bg-popover p-1.5 shadow-glass-lg outline-none",
-  "origin-[var(--transform-origin)] transition-[transform,opacity] duration-150",
-  "data-[starting-style]:opacity-0 data-[starting-style]:scale-95",
-  "data-[ending-style]:opacity-0 data-[ending-style]:scale-95",
-);
-
-export const menuItemCls = cn(
-  "flex items-center gap-2.5 px-2.5 py-2 pointer-coarse:py-2.5 rounded-[10px] text-sm cursor-pointer outline-none select-none",
-  "data-[highlighted]:bg-muted data-[disabled]:opacity-40 data-[disabled]:cursor-default",
-);
-
-/** The «⋯» button: always visible, so the actions are never a hover-only mystery. */
-export const menuTriggerCls =
-  "w-9 h-9 pointer-coarse:w-10 pointer-coarse:h-10 shrink-0 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors data-[popup-open]:bg-muted data-[popup-open]:text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/40";
+import { menuItemCls, menuPopupCls, menuTriggerCls } from "@/components/ui/menu-styles";
+export { menuItemCls, menuPopupCls, menuTriggerCls };
 
 /** One test: the whole row opens it; everything else is in «⋯», named in words. */
 export function TestRow({
@@ -100,7 +87,7 @@ export function TestRow({
         <div
           className={cn(
             "absolute left-3 right-3 h-0.5 rounded-full bg-primary pointer-events-none z-10",
-            dropIndicator === "before" ? "-top-1.25" : "-bottom-1.25",
+            dropIndicator === "before" ? "top-0" : "bottom-0",
           )}
         />
       )}
@@ -119,16 +106,20 @@ export function TestRow({
           }
         }}
         className={cn(
-          "group rounded-2xl border border-border/50 bg-card pl-3 pr-2 py-2.5 flex items-center gap-3 cursor-pointer select-none transition-colors",
-          "hover:shadow-[0_8px_28px_rgba(20,38,42,0.08)] outline-none focus-visible:ring-2 focus-visible:ring-ring/40",
+          // A row of a list (the list draws the frame and the dividers), not a card of its own.
+          "group min-h-14 pl-2 pr-2 py-2 flex items-center gap-2 cursor-pointer select-none transition-colors",
+          "hover:bg-muted/40 outline-none focus-visible:bg-muted/40 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/40",
           isDragSrc && "opacity-40",
         )}
       >
-        {/* Mouse: drag by the grip. Touch: «Вище / Нижче» in «⋯» (no tiny arrows to miss). */}
-        {draggable && (
-          <div className="hidden [@media(hover:hover)]:flex shrink-0 text-muted-foreground/30 group-hover:text-muted-foreground/70 transition-colors cursor-grab active:cursor-grabbing">
+        {/* Mouse: drag by the grip, shown on hover (its space is kept, so nothing shifts).
+            Touch: «Вище / Нижче» in «⋯» (no tiny arrows to miss). */}
+        {draggable ? (
+          <div className="hidden [@media(hover:hover)]:flex shrink-0 text-muted-foreground/0 group-hover:text-muted-foreground/60 group-focus-visible:text-muted-foreground/60 transition-colors cursor-grab active:cursor-grabbing">
             <GripVertical size={16} />
           </div>
+        ) : (
+          <span className="w-1 shrink-0" aria-hidden />
         )}
 
         <div className="flex-1 min-w-0">
@@ -149,7 +140,7 @@ export function TestRow({
         {onTogglePublished && (
           <span
             className={cn(
-              "shrink-0 hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2.5 py-1 rounded-full",
+              "shrink-0 hidden sm:inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-1 rounded-[8px]",
               test.published
                 ? "bg-green-500/12 text-green-700 dark:text-green-400"
                 : "bg-muted text-muted-foreground",
@@ -159,12 +150,6 @@ export function TestRow({
             {test.published ? "Опубліковано" : "Чернетка"}
           </span>
         )}
-
-        <ChevronRight
-          size={16}
-          className="shrink-0 hidden [@media(hover:hover)]:block text-muted-foreground/30 group-hover:text-muted-foreground transition-colors"
-          aria-hidden
-        />
 
         <Menu.Root>
           <Menu.Trigger

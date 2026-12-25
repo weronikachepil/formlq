@@ -10,6 +10,7 @@ import { getUserResults, type TestResult } from "@/lib/tests";
 import { getStudentHomework } from "@/lib/tutor";
 import { homeworkDiscipline } from "@/lib/progress";
 import { progressFileName, progressWorkbook } from "@/lib/progress-export";
+import { saveFile, sharesFiles } from "@/lib/save-file";
 import { pluralize, PLURAL } from "@/lib/format";
 import { useNow } from "@/components/calendar/tutor/useNow";
 import { ScoreTrend } from "@/components/progress/ScoreTrend";
@@ -41,15 +42,6 @@ function groupByDate(results: TestResult[]): { name: string; items: TestResult[]
   return [...map].map(([name, items]) => ({ name, items }));
 }
 
-/** Phones and tablets that can hand a file to a messenger: share sheet instead of a download. */
-function canShareFile(file: File): boolean {
-  return (
-    typeof navigator !== "undefined" &&
-    !!navigator.canShare?.({ files: [file] }) &&
-    window.matchMedia("(pointer: coarse)").matches
-  );
-}
-
 const noSubscribe = () => () => {};
 
 /** Spreadsheet for parents: shared straight to a messenger on a phone, downloaded on a computer. */
@@ -58,7 +50,7 @@ function ExportButton({ build, name }: { build: () => Blob; name: string }) {
   // The server can't know the device: it renders «download», the client then reads the real one.
   const share = useSyncExternalStore(
     noSubscribe,
-    () => window.matchMedia("(pointer: coarse)").matches && !!navigator.canShare,
+    sharesFiles,
     () => false,
   );
   const Icon = share ? Share2 : Download;
@@ -66,20 +58,7 @@ function ExportButton({ build, name }: { build: () => Blob; name: string }) {
   async function run() {
     setBusy(true);
     try {
-      const file = new File([build()], name, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-      if (canShareFile(file)) {
-        try {
-          await navigator.share({ files: [file], title: "Успішність" });
-          return;
-        } catch (e) {
-          if (e instanceof DOMException && e.name === "AbortError") return; // closed the share sheet
-        }
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(file);
-      a.download = name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      await saveFile(build(), name, "Успішність");
     } catch {
       toast.error("Не вдалося створити таблицю");
     } finally {

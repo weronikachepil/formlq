@@ -3,6 +3,10 @@
  * into the app. Fonts come from next/font CSS variables set in ./fonts.ts.
  * Palette: ink on white, plus formlq's soft lavender / mint / peach used
  * sparingly to group things. Green/amber/red appear only where they mean a status.
+ *
+ * Decoration stays out of the way: graph paper appears only inside product
+ * previews, one shadow level marks "this is the product", everything else is
+ * type, spacing and hairlines.
  */
 
 .landing {
@@ -13,6 +17,7 @@
   --body: var(--lf-onest), system-ui, -apple-system, "Segoe UI", sans-serif;
   --head: var(--lf-onest), system-ui, -apple-system, sans-serif;
   --script: var(--lf-pinyon), cursive;
+  --grid: rgba(20,38,42,.055);
 
   flex: 1 0 auto;
   min-height: 100vh;
@@ -30,10 +35,21 @@ html:has(.landing) { scroll-behavior: smooth; }
 
 /* ---------- typography ---------- */
 .landing .eyebrow { margin: 0 0 12px; font: 600 15px var(--body); color: var(--muted); }
+
+/* ---------- graph paper (inside product previews only) ---------- */
+.landing .paper-bg {
+  background-color: #fff;
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 24px 24px; background-position: center top;
+}
+
 .landing h1, .landing h2, .landing h3 { font-family: var(--head); margin: 0; letter-spacing: -.02em; }
 .landing h1 { font-weight: 700; font-size: clamp(36px, 5.4vw, 64px); line-height: 1.05; }
 .landing :is(h1, h2) em { font-style: normal; background: linear-gradient(transparent 60%, var(--lav) 60%, var(--lav) 92%, transparent 92%); padding: 0 .06em; }
 .landing h2 { font-weight: 700; font-size: clamp(28px, 3.6vw, 42px); line-height: 1.1; }
+/* No orphans: balanced headings, no lone last word in paragraphs. */
+.landing :is(h1, h2, h3) { text-wrap: balance; }
+.landing p { text-wrap: pretty; }
 .landing h3 { font-weight: 600; font-size: 19px; line-height: 1.3; letter-spacing: -.01em; }
 .landing .lead { font-size: clamp(16px, 1.6vw, 18px); color: var(--muted); max-width: 540px; margin: 20px 0 0; }
 
@@ -68,55 +84,75 @@ html:has(.landing) { scroll-behavior: smooth; }
 .landing .card { position: relative; border-radius: var(--r-card); padding: 28px; background: #fff; border: 1px solid var(--line); }
 
 /* ---------- hero ---------- */
-.landing .hero { padding: 80px 0 96px; }
+.landing .hero { position: relative; padding: 80px 0 96px; }
+.landing .hero-demo { position: relative; }
+
+/* live graph */
+/* clip-path, not just overflow: the curve animates on its own layer and must still be cut at the rounded edge. */
+.landing .live-graph { padding: 0; aspect-ratio: 5 / 4.4; overflow: hidden; clip-path: inset(0 round var(--r-card)); }
+.landing .lg-shell { border-radius: var(--r-card); box-shadow: var(--shadow); }
+.landing .live-graph svg.paper { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .2s; }
+.landing .live-graph svg.paper.stale { opacity: .35; }
+.landing .lg-axis text { font: italic 15px "Times New Roman", serif; fill: var(--muted); }
+.landing .lg-axis .tick { font: 500 11px var(--body); }
+.landing .lg-label { font: 600 13px var(--body); fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+.landing .lg-curve { stroke-dasharray: 1; animation: lg-draw .7s ease-out both; }
+.landing .lg-mark { animation: lg-fade .3s .45s ease-out both; }
+@keyframes lg-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes lg-fade { from { opacity: 0; } to { opacity: 1; } }
+.landing .lg-presets { position: absolute; z-index: 2; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.landing .lg-chip { min-height: 34px; padding: 4px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; font: italic 15px "Times New Roman", serif; transition: border-color .15s, background .15s; }
+.landing .lg-chip:hover { border-color: rgba(20,38,42,.3); }
+.landing .lg-chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.landing .lg-chip:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+.landing .lg-panel { position: absolute; z-index: 2; left: 12px; right: 12px; bottom: 12px; padding: 10px 14px; border-radius: var(--r-in); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.landing .lg-field { display: flex; align-items: center; gap: 8px; cursor: text; }
+.landing .lg-field .swatch { flex: none; width: 14px; height: 3px; border-radius: 2px; background: #e0457b; }
+.landing .lg-y { flex: none; font: italic 19px "Times New Roman", serif; }
+.landing .lg-field input { flex: 1; min-width: 0; padding: 2px 0 3px; border: 0; border-bottom: 1.5px dashed rgba(20,38,42,.25); border-radius: 0; background: none; color: var(--ink); font: italic 19px "Times New Roman", serif; outline: none; }
+.landing .lg-field input:focus { border-bottom: 1.5px solid var(--ink); }
+.landing .lg-field input[aria-invalid="true"] { border-bottom-color: #c92a2a; }
+.landing .lg-out { margin: 4px 0 0 22px; font-size: 12.5px; line-height: 1.35; color: var(--muted); }
+.landing .lg-out.err { color: #c92a2a; }
 .landing .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
 .landing .facts { display: flex; flex-wrap: wrap; gap: 6px 20px; list-style: none; padding: 0; margin: 28px 0 0; font-size: 14px; font-weight: 600; color: var(--muted); }
 .landing .facts li { display: flex; align-items: center; gap: 8px; }
 .landing .facts li::before { content: "✓"; color: var(--ink); font-weight: 800; }
 
-/* board mock */
-.landing .board-mock { padding: 0; aspect-ratio: 5 / 4.4; overflow: hidden; background: #fff; box-shadow: var(--shadow); }
-.landing .board-mock svg.paper { position: absolute; inset: 0; width: 100%; height: 100%; }
-.landing .mock-tools { position: absolute; left: 12px; top: 12px; z-index: 2; display: flex; flex-direction: column; gap: 5px; padding: 6px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
-.landing .mock-tools i { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--ink); }
-.landing .mock-tools i svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.landing .mock-tools i.on { background: var(--ink); color: #fff; }
-.landing .mock-people { position: absolute; right: 12px; top: 12px; z-index: 2; display: flex; padding: 5px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); gap: 4px; align-items: center; font: 12px var(--body); color: var(--muted); }
-.landing .av { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; font: 700 11px var(--body); box-shadow: 0 0 0 2px #fff; margin-left: -6px; }
-.landing .av:first-of-type { margin-left: 0; }
-.landing .board-mock .bm-axis { font: italic 15px "Times New Roman", serif; fill: var(--muted); }
-.landing .board-mock .bm-label { font: 600 13px var(--body); fill: var(--ink); paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
-.landing .mock-formula { position: absolute; z-index: 2; left: 12px; bottom: 12px; padding: 10px 14px; border-radius: var(--r-in); background: #fff; border: 1px solid var(--line); box-shadow: var(--shadow); }
-.landing .mock-formula p { margin: 0; display: flex; align-items: center; gap: 8px; font: italic 18px "Times New Roman", serif; }
-.landing .mock-formula .swatch { width: 14px; height: 3px; border-radius: 2px; background: #e0457b; }
-.landing .mock-formula small { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
-.landing .cursor { position: absolute; z-index: 3; left: 80%; top: 38%; width: 0; height: 0; }
-.landing .cursor::before { content: ""; position: absolute; width: 16px; height: 16px; background: #e0457b; clip-path: polygon(0 0, 100% 45%, 45% 55%, 35% 100%); }
-.landing .cursor span { position: absolute; left: 14px; top: 14px; padding: 3px 9px; border-radius: 999px; background: #e0457b; color: #fff; font: 700 11px var(--body); white-space: nowrap; }
-
 /* ---------- tests section ---------- */
 .landing .split { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
 .landing .split .btn { margin-top: 4px; }
-.landing .stack { position: relative; padding: 0 0 72px 0; }
-.landing .stack .quiz { width: 82%; }
-.landing .stack .score { position: absolute; right: 0; bottom: 0; width: 52%; box-shadow: var(--shadow); }
+.landing .try-wrap { position: relative; }
 
-/* quiz card */
-.landing .quiz { padding: 22px; box-shadow: var(--shadow); }
+/* task card (shared look with the real tests) */
+.landing .try { padding: 22px; box-shadow: var(--shadow); }
 .landing .q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .landing .q-n { min-width: 28px; height: 28px; padding: 0 8px; border-radius: 8px; display: grid; place-items: center; background: var(--ink); color: #fff; font: 700 13px var(--body); }
 .landing .q-t { color: var(--muted); font-size: 12px; line-height: 1.2; }
 .landing .q-pts { margin-left: auto; padding: 3px 9px; border-radius: 8px; background: var(--soft); font: 700 12px var(--body); white-space: nowrap; }
 .landing .q-text { font-size: 16px; font-weight: 700; margin: 2px 0 12px; }
 .landing .opts { display: grid; gap: 6px; }
-.landing .opt { display: flex; gap: 12px; align-items: baseline; padding: 9px 12px; border-radius: 10px; background: var(--soft); border: 1.5px solid transparent; font-weight: 600; font-size: 14px; }
+.landing .opt { display: flex; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 9px 12px; border-radius: var(--r-in); background: var(--soft); border: 1.5px solid transparent; color: var(--ink); font: 600 15px var(--body); text-align: left; cursor: pointer; transition: border-color .15s, opacity .15s; }
+.landing .opt:hover:not([aria-disabled="true"]) { border-color: rgba(20,38,42,.25); }
+.landing .opt:focus-visible { outline: 3px solid var(--lav); outline-offset: 2px; }
+.landing .opt[aria-disabled="true"] { cursor: default; }
+.landing .opt.bad { background: #ffe5e5; border-color: #e03131; }
+.landing .opt.bad b { color: #c92a2a; }
+.landing .opt.dim { opacity: .5; }
 .landing .opt b { font-family: var(--body); color: var(--muted); min-width: 16px; }
 .landing .opt.ok { background: #e3f8e6; border-color: #2f9e44; }
 .landing .opt.ok b { color: #2b8a3e; }
-.landing .q-foot { margin-top: 12px; font: 700 13px var(--body); color: #2b8a3e; }
+.landing .q-foot { margin: 0; font: 700 14px var(--body); color: #2b8a3e; }
+.landing .try-feedback { margin-top: 14px; }
+.landing .try-feedback .btn { margin-top: 14px; }
+.landing .q-hint { margin: 0; font-size: 13px; color: var(--muted); }
+.landing .q-miss { margin: 0; padding: 10px 12px; border-radius: var(--r-in); background: #fff5f5; font-size: 14px; }
+.landing .q-miss-label { display: block; margin-bottom: 2px; font-size: 13px; color: #c92a2a; }
+.landing .q-solution { margin: 10px 0 0; font-size: 14px; color: var(--muted); }
+.landing .q-solution b { color: var(--ink); }
+.landing .try-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 
-/* score card */
-.landing .score { padding: 20px; }
+/* result card */
 .landing .sc-label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 600; }
 .landing .sc-num { margin: 4px 0 12px; font: 700 40px/1 var(--head); letter-spacing: -.03em; }
 .landing .sc-num span { font-size: 17px; color: var(--muted); font-weight: 700; letter-spacing: 0; }
@@ -133,29 +169,32 @@ html:has(.landing) { scroll-behavior: smooth; }
 /* ---------- ticks ---------- */
 .landing .ticks { list-style: none; padding: 0; margin: 24px 0 28px; display: grid; gap: 12px; }
 .landing .ticks li { display: flex; gap: 12px; align-items: flex-start; font-weight: 500; font-size: 15px; }
-.landing .ticks li::before { content: "✓"; flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; margin-top: 1px; }
+.landing .ticks li::before { content: "✓"; flex: none; width: 16px; color: var(--ink); font-weight: 800; }
 
 /* ---------- board features ---------- */
 .landing .sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
-.landing .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 48px 40px; margin-top: 56px; }
-.landing .ic { width: 44px; height: 44px; border-radius: var(--r-in); display: grid; place-items: center; background: var(--lav-soft); margin-bottom: 16px; }
-.landing .ic.mint { background: var(--mint-soft); } .landing .ic.peach { background: var(--peach-soft); }
-.landing .ic svg { width: 22px; height: 22px; stroke: var(--ink); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.landing .feat h3 { margin-bottom: 6px; }
-.landing .feat p { margin: 0; color: var(--muted); font-size: 15px; }
+.landing .plates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin: 48px 0 0; }
+.landing .plate { margin: 0; }
+.landing .plate-art { position: relative; aspect-ratio: 24 / 17; border-radius: var(--r-card); border: 1px solid var(--line); overflow: hidden; }
+.landing .plate-art svg { display: block; width: 100%; height: 100%; }
+.landing .plate-art .pl-math { font: italic 16px "Times New Roman", serif; fill: var(--ink); }
+.landing .plate figcaption { margin-top: 18px; }
+.landing .plate h3 { margin-bottom: 6px; }
+.landing .plate p { margin: 0; color: var(--muted); font-size: 15px; }
+.landing .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin: 56px 0 0; }
+.landing .more > div { padding: 18px 0; border-top: 1px solid var(--line); }
+.landing .more dt { font: 600 16px var(--head); }
+.landing .more dd { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 
-/* ---------- audience ---------- */
-.landing .who { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 40px; }
-.landing .who .card { padding: 32px; border: 0; }
-.landing .who .card.lav { background: var(--lav-soft); } .landing .who .card.mint { background: var(--mint-soft); }
-.landing .who .ticks { margin: 18px 0 0; }
-
-/* ---------- steps ---------- */
-.landing .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin: 48px 0 0; padding: 0; list-style: none; counter-reset: s; }
-.landing .steps li { padding-top: 20px; border-top: 3px solid var(--lav); }
-.landing .steps li:nth-child(2) { border-top-color: var(--mint); } .landing .steps li:nth-child(3) { border-top-color: var(--peach); }
-.landing .steps li::before { counter-increment: s; content: "0" counter(s); display: block; font: 600 15px var(--body); color: var(--muted); margin-bottom: 10px; }
-.landing .steps p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+/* ---------- teachers: a class-register page ---------- */
+.landing .teach { display: grid; grid-template-columns: 1fr 1.3fr; gap: 56px; align-items: start; }
+.landing .teach-head { position: sticky; top: 104px; }
+.landing .register { list-style: none; margin: 0; padding: 0; }
+.landing .register li { display: grid; grid-template-columns: 92px 1fr; border-bottom: 1px solid var(--line); }
+.landing .register li:first-child { border-top: 1px solid var(--line); }
+.landing .register time { padding: 20px 14px 20px 0; border-right: 1px solid var(--line); font: 600 15px var(--body); font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; }
+.landing .register li > div { padding: 18px 0 18px 20px; }
+.landing .register p { margin: 4px 0 0; color: var(--muted); font-size: 15px; }
 
 /* ---------- FAQ ---------- */
 .landing #faq .wrap { display: grid; grid-template-columns: 1fr 1.6fr; gap: 56px; align-items: start; }
@@ -170,7 +209,14 @@ html:has(.landing) { scroll-behavior: smooth; }
 .landing details p { margin: 0; padding: 0 40px 22px 0; color: var(--muted); }
 
 /* ---------- final CTA ---------- */
-.landing section.final { text-align: center; padding: 112px 0; background: var(--lav-soft); }
+/* The one dark band on the page: the closing call to action, in the ink accent. */
+.landing section.final { position: relative; text-align: center; padding: 112px 0; background: var(--ink); color: #fff; border-top: 0; }
+.landing .final .lead { color: rgba(255,255,255,.72); }
+.landing .final h2 em { background: none; color: var(--lav); padding: 0; }
+.landing .final .btn { background: #fff; color: var(--ink); }
+.landing .final .btn:hover { background: #e8eded; }
+.landing .final .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.35); }
+.landing .final .btn.ghost:hover { border-color: #fff; }
 .landing .final h2 { font-size: clamp(30px, 4.4vw, 52px); max-width: 760px; margin: 0 auto; }
 .landing .final .lead { margin: 18px auto 0; }
 .landing .final .cta { justify-content: center; }
@@ -188,11 +234,15 @@ html:has(.landing) { scroll-behavior: smooth; }
   .landing .nav-actions { margin-left: auto; }
   .landing section { padding: 72px 0; }
   .landing .hero { padding: 48px 0 72px; }
-  .landing .hero-grid, .landing .split, .landing .who, .landing #faq .wrap { grid-template-columns: 1fr; }
+  .landing .hero-grid, .landing .split, .landing .teach, .landing #faq .wrap { grid-template-columns: 1fr; }
+  .landing .hero::after { display: none; }
+  .landing .teach { gap: 32px; }
+  .landing .teach-head { position: static; }
+  .landing .more { grid-template-columns: 1fr 1fr; }
   .landing .hero-grid, .landing .split { gap: 48px; }
   .landing #faq .wrap { gap: 32px; }
   .landing .faq-head { position: static; }
-  .landing .grid3 { grid-template-columns: 1fr 1fr; }
+  .landing .plates { grid-template-columns: 1fr; max-width: 520px; }
 }
 @media (max-width: 620px) {
   .landing section { padding: 56px 0; }
@@ -202,13 +252,23 @@ html:has(.landing) { scroll-behavior: smooth; }
   .landing .nav-reg { display: none; }
   .landing :is(h1, h2) br { display: none; }
   .landing .hero .cta .btn { width: 100%; }
-  .landing .grid3, .landing .steps { grid-template-columns: 1fr; gap: 32px; }
-  .landing .card, .landing .who .card { padding: 22px; }
-  .landing .stack { padding-bottom: 0; display: grid; gap: 12px; }
-  .landing .stack .quiz, .landing .stack .score { width: 100%; position: static; }
-  .landing .mock-tools { transform: scale(.85); transform-origin: top left; }
-  .landing .mock-formula { padding: 8px 10px; }
-  .landing .mock-formula p { font-size: 15px; }
-  .landing .mock-formula small { font-size: 11px; }
+  .landing .card { padding: 22px; }
+  .landing .try { padding: 18px; }
+  .landing .more { grid-template-columns: 1fr; }
+  .landing .register li { grid-template-columns: 74px 1fr; }
+  .landing .register li > div { padding-left: 14px; }
+  .landing .live-graph { aspect-ratio: 5 / 5.6; }
+  /* One scrollable row of examples, so they don't cover half the graph. */
+  .landing .lg-presets { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; right: 0; padding-right: 12px; }
+  .landing .lg-presets::-webkit-scrollbar { display: none; }
+  .landing .lg-chip { flex: none; min-height: 36px; padding: 4px 10px; font-size: 14px; }
+  .landing .lg-field input { font-size: 18px; }
+  .landing .final .cta .btn { flex: 1 1 200px; }
   .landing details p { padding-right: 0; }
+}
+@media (pointer: coarse) {
+  .landing .lg-chip { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing .lg-curve, .landing .lg-mark { animation: none; }
 }
