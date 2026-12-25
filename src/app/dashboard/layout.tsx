@@ -36,7 +36,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       redirectMode="push"
       homePath="/dashboard"
       fallbackName="Учень"
-      greeting={(name) => <SectionGreeting label={timeGreeting(new Date().getHours())} name={name} />}
+      greeting={(name) => (
+        <SectionGreeting
+          label={timeGreeting(new Date().getHours())}
+          name={name}
+          sub={new Date().toLocaleDateString("uk", { weekday: "long", day: "numeric", month: "long" })}
+        />
+      )}
     >
       {children}
     </AppShell>
