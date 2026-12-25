@@ -2,7 +2,7 @@
 
 import { queryKeys, STALE } from "@/lib/queryKeys";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { usePageHeader } from "@/context/HeaderContext";
 import {
@@ -23,13 +23,14 @@ import {
 import { SpinnerPage } from "@/components/ui/spinner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
-import { Plus, FolderPlus, Folder, Inbox } from "lucide-react";
+import { Menu } from "@base-ui/react/menu";
+import { Plus, FolderPlus, Folder, Inbox, MoreHorizontal, Pencil, Trash2 } from "lucide-react";
 import { SearchInput } from "@/components/ui/search-input";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { TestRow } from "@/components/admin/tests/TestRow";
+import { TestRow, menuItemCls, menuPopupCls, menuTriggerCls } from "@/components/admin/tests/TestRow";
 import { TestShareModal } from "@/components/admin/test-editor/TestShareModal";
-import { FolderSection } from "@/components/admin/tests/FolderSection";
 import { pluralize, PLURAL } from "@/lib/format";
+import { SegmentedControl } from "@/components/admin/test-editor/primitives";
 import { FolderNameInput } from "@/components/admin/tests/FolderNameInput";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -37,9 +38,9 @@ import toast from "react-hot-toast";
 const UNFILED = "__unfiled__";
 /** How long «Повернути» is offered after deleting a test. */
 const UNDO_MS = 6000;
-const COLLAPSED_KEY = "admin-tests-collapsed-folders"; // folder ids are unique across owners
 
 type Buckets = Record<string, TestDoc[]>;
+type Status = "all" | "draft" | "published";
 type DragItem = { kind: "test" | "folder"; id: string };
 type DropTarget =
   | { kind: "test"; id: string; after: boolean }
@@ -58,14 +59,15 @@ function isLowerHalf(e: React.DragEvent) {
   return e.clientY > r.top + r.height / 2;
 }
 
-function loadCollapsed(): Set<string> {
-  try {
-    const raw = localStorage.getItem(COLLAPSED_KEY);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
-  } catch {
-    return new Set();
-  }
+/** Wide screens (lg) have the folder column; narrow ones a row of folder chips. */
+const WIDE = "(min-width: 1024px)";
+function subscribeWide(cb: () => void) {
+  const mq = window.matchMedia(WIDE);
+  mq.addEventListener("change", cb);
+  return () => mq.removeEventListener("change", cb);
 }
+const useIsWide = () =>
+  useSyncExternalStore(subscribeWide, () => window.matchMedia(WIDE).matches, () => false);
 
 interface TestsManagerProps {
   /** Shown in the app header, with a live summary under it. */
@@ -79,6 +81,10 @@ interface TestsManagerProps {
 /**
  * Tests list with folders, drag & drop, publishing and sharing. Teachers get the
  * same tool for their own tests; they publish with a description and their name.
+ *
+ * Layout is a file manager: folders are navigation (side column on wide screens,
+ * chips on narrow ones), the main area lists the tests of the chosen place. Folders
+ * are never repeated as items in the main list.
  */
 export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) {
   const { user, userProfile } = useAuth();
@@ -96,8 +102,9 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
     null,
   );
   const [renamingId, setRenamingId] = useState<string | null>(null);
-  const [collapsed, setCollapsed] = useState<Set<string>>(loadCollapsed);
   const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<Status>("all");
+  const isWide = useIsWide();
   /** Quick access: show one folder (or the unfiled tests) only; null = everything. */
   const [folderFilterRaw, setFolderFilter] = useState<string | null>(null);
   const [drag, setDrag] = useState<DragItem | null>(null);
@@ -137,8 +144,10 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
   const searching = q.length > 0;
   const dragEnabled = !searching;
 
+  const statusOk = (t: TestDoc) => status === "all" || (status === "published") === !!t.published;
+
   function visibleTests(key: string, folderName?: string): TestDoc[] {
-    const list = buckets[key] ?? [];
+    const list = (buckets[key] ?? []).filter(statusOk);
     if (!searching || folderName?.toLowerCase().includes(q)) return list;
     return list.filter(
       (t) =>
@@ -229,21 +238,6 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
     if (i < 0) return;
     next.splice(i + (after ? 1 : 0), 0, moving);
     commitLayout(next, buckets);
-  }
-
-  function setFolderExpanded(id: string, expanded: boolean) {
-    setCollapsed((prev) => {
-      if (prev.has(id) === !expanded) return prev;
-      const next = new Set(prev);
-      if (expanded) next.delete(id);
-      else next.add(id);
-      try {
-        localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...next]));
-      } catch {
-        /* storage unavailable */
-      }
-      return next;
-    });
   }
 
   // ── Mutations ──────────────────────────────────────────────
@@ -357,9 +351,9 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
     const id = await createTestFolder(name, order, owner);
     const nextFolders = [...folders, { id, name, order, createdAt: null }];
     queryClient.setQueryData(foldersKey, nextFolders);
-    setFolderExpanded(id, true);
     if (forTestId) {
       moveTest(forTestId, id, null, { ...buckets, [id]: [] }, nextFolders);
+      toast.success(`Тест перенесено в «${name}»`);
     }
   }
 
@@ -392,6 +386,8 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
 
   // ── Drag & drop ────────────────────────────────────────────
 
+  const folderName = (id: string) => folders.find((f) => f.id === id)?.name ?? "";
+
   function startDrag(e: React.DragEvent, item: DragItem) {
     e.stopPropagation();
     e.dataTransfer.effectAllowed = "move";
@@ -419,25 +415,23 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
     );
   }
 
-  function onFolderHeaderDragOver(e: React.DragEvent, folderId: string) {
-    if (!drag) return;
+  /** The main list: a test dropped on a group's empty space lands at its end. */
+  function onAreaDragOver(e: React.DragEvent, key: string) {
+    if (drag?.kind !== "test") return;
     e.preventDefault();
-    e.stopPropagation();
-    if (drag.kind === "test") updateDrop({ kind: "into", key: folderId });
-    else
-      updateDrop(
-        drag.id === folderId
-          ? null
-          : { kind: "folder", id: folderId, after: isLowerHalf(e) },
-      );
+    updateDrop({ kind: "into", key });
   }
 
-  function onAreaDragOver(e: React.DragEvent, key: string) {
+  /** The folder column: drop a test into a folder, or drag a folder to reorder. */
+  function onNavDragOver(e: React.DragEvent, key: string) {
     if (!drag) return;
-    e.preventDefault();
-    if (drag.kind === "test") updateDrop({ kind: "into", key });
-    else if (key !== UNFILED && drag.id !== key)
-      updateDrop({ kind: "folder", id: key, after: true });
+    if (drag.kind === "test") {
+      e.preventDefault();
+      updateDrop({ kind: "into", key });
+    } else if (key !== UNFILED) {
+      e.preventDefault();
+      updateDrop(drag.id === key ? null : { kind: "folder", id: key, after: isLowerHalf(e) });
+    }
   }
 
   function handleDrop(e: React.DragEvent) {
@@ -461,24 +455,13 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
         moveTest(d.id, toKey, { id: t.id, after: t.after });
       } else if (t.kind === "into" && t.key !== fromKey) {
         moveTest(d.id, t.key, null);
+        // The test may leave the current view: say where it went.
+        toast.success(t.key === UNFILED ? "Тест вийнято з папки" : `Тест перенесено в «${folderName(t.key)}»`);
       }
     } else if (t.kind === "folder") {
       moveFolder(d.id, t.id, t.after);
     }
   }
-
-  // Hovering a test over a collapsed folder opens it after a short pause.
-  const hoverIntoKey = drop?.kind === "into" ? drop.key : null;
-  useEffect(() => {
-    if (
-      !hoverIntoKey ||
-      hoverIntoKey === UNFILED ||
-      !collapsed.has(hoverIntoKey)
-    )
-      return;
-    const timer = setTimeout(() => setFolderExpanded(hoverIntoKey, true), 650);
-    return () => clearTimeout(timer);
-  }, [hoverIntoKey, collapsed]);
 
   // ── Render ─────────────────────────────────────────────────
 
@@ -523,7 +506,7 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
           onDelete={() => deleteWithUndo(test)}
           onMoveTo={(folderId) => {
             moveTest(test.id, folderId ?? UNFILED, null);
-            if (folderId) setFolderExpanded(folderId, true);
+            toast.success(folderId ? `Тест перенесено в «${folderName(folderId)}»` : "Тест вийнято з папки");
           }}
           onMoveToNewFolder={() => setNewFolder({ forTestId: test.id })}
         />
@@ -546,22 +529,33 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
     folderFilterRaw && (folderFilterRaw === UNFILED || folders.some((f) => f.id === folderFilterRaw))
       ? folderFilterRaw
       : null;
-  const showUnfiled = !folderFilter || folderFilter === UNFILED;
-  const unfiled = showUnfiled ? visibleTests(UNFILED) : [];
-  const visibleFolders = folders
-    .filter((f) => !folderFilter || f.id === folderFilter)
-    .map((f) => ({ folder: f, list: visibleTests(f.id, f.name) }))
-    .filter(
-      ({ folder, list }) =>
-        !searching || list.length > 0 || folder.name.toLowerCase().includes(q),
-    );
-  const nothingFound =
-    searching && unfiled.length === 0 && visibleFolders.length === 0;
-  const draggingTestFromFolder =
-    drag?.kind === "test" && !buckets[UNFILED].some((t) => t.id === drag.id);
+  const currentFolder = folderFilter && folderFilter !== UNFILED ? folders.find((f) => f.id === folderFilter) ?? null : null;
+  const placeTitle = !folderFilter ? "Усі тести" : currentFolder ? currentFolder.name : "Без папки";
+  const placeTests = folderFilter ? buckets[folderFilter] ?? [] : tests;
+  const placePublished = placeTests.filter((t) => t.published).length;
+
+  // «Усі тести»: tests grouped by folder (folders without matches are skipped).
+  // A chosen folder: just its tests, even when there are none yet.
+  const groups = (folderFilter ? [folderFilter] : [...folders.map((f) => f.id), UNFILED]).map((key) => ({
+    key,
+    name: key === UNFILED ? "Без папки" : folderName(key),
+    list: visibleTests(key, key === UNFILED ? undefined : folderName(key)),
+  }));
+  const shownGroups = folderFilter ? groups : groups.filter((g) => g.list.length > 0);
+  const filtering = searching || status !== "all";
+  const nothingFound = filtering && shownGroups.every((g) => g.list.length === 0);
+  const draggingTest = drag?.kind === "test";
 
   /** «Усі», each folder, «Без папки»: chips in a row, or a list in the side column. */
   function folderNav(vertical: boolean) {
+    const dnd = (key: string) =>
+      vertical
+        ? {
+            onDragOver: (e: React.DragEvent) => onNavDragOver(e, key),
+            onDrop: handleDrop,
+            dropInto: drop?.kind === "into" && drop.key === key,
+          }
+        : undefined;
     return (
       <>
         <FolderChip vertical={vertical} active={!folderFilter} onClick={() => setFolderFilter(null)} count={tests.length}>
@@ -572,19 +566,33 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
             key={f.id}
             vertical={vertical}
             active={folderFilter === f.id}
-            onClick={() => setFolderFilter(folderFilter === f.id ? null : f.id)}
+            onClick={() => setFolderFilter(f.id)}
             count={buckets[f.id]?.length ?? 0}
             icon
+            dnd={
+              vertical
+                ? {
+                    ...dnd(f.id)!,
+                    draggable: dragEnabled,
+                    onDragStart: (e) => startDrag(e, { kind: "folder", id: f.id }),
+                    onDragEnd: endDrag,
+                    isDragSrc: drag?.kind === "folder" && drag.id === f.id,
+                    dropLine: drop?.kind === "folder" && drop.id === f.id ? (drop.after ? "after" : "before") : null,
+                  }
+                : undefined
+            }
           >
             {f.name}
           </FolderChip>
         ))}
-        {buckets[UNFILED].length > 0 && (
+        {/* While a test is dragged, «Без папки» is offered as a target even when empty. */}
+        {(buckets[UNFILED].length > 0 || (vertical && draggingTest)) && (
           <FolderChip
             vertical={vertical}
             active={folderFilter === UNFILED}
-            onClick={() => setFolderFilter(folderFilter === UNFILED ? null : UNFILED)}
+            onClick={() => setFolderFilter(UNFILED)}
             count={buckets[UNFILED].length}
+            dnd={dnd(UNFILED)}
           >
             Без папки
           </FolderChip>
@@ -592,6 +600,13 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
       </>
     );
   }
+
+  const newFolderInput = newFolder && (
+    <div className="flex items-center gap-2 h-10 px-3 rounded-[12px] ring-1 ring-primary/40 bg-card">
+      <Folder size={15} className="shrink-0 text-primary" />
+      <FolderNameInput onSubmit={handleCreateFolder} onCancel={() => setNewFolder(null)} className="ring-0" />
+    </div>
+  );
 
   return (
     // Wide screens: folders in a side column (like a file manager), tests on the right.
@@ -616,10 +631,14 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
           </p>
           <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain space-y-0.5 -mx-1 px-1">
             {folderNav(true)}
+            {isWide && newFolderInput}
           </div>
+          <p className="px-3 pt-2 text-[11px] leading-snug text-muted-foreground/80 [@media(hover:none)]:hidden">
+            Перетягніть тест на папку, щоб перенести
+          </p>
           <button
             onClick={() => setNewFolder({})}
-            className="mt-2 flex items-center gap-2 h-10 px-3 rounded-[12px] text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+            className="mt-1 flex items-center gap-2 h-10 px-3 rounded-[12px] text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
           >
             <FolderPlus size={16} /> Нова папка
           </button>
@@ -628,7 +647,51 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
 
     <div className="min-w-0 flex flex-col lg:min-h-0">
       {/* Toolbar (and the folder chips on narrow screens): stays put; only the tests scroll. */}
-      <div className="sticky lg:static top-[calc(var(--app-header-h)+var(--tabs-h,0px))] z-20 py-2 space-y-2 bg-background lg:bg-transparent -mx-4 md:-mx-6 px-4 md:px-6 lg:mx-0 lg:px-0">
+      <div className="sticky lg:static top-[calc(var(--app-header-h)+var(--tabs-h,0px))] z-20 py-2 space-y-3 bg-background lg:bg-transparent -mx-4 md:-mx-6 px-4 md:px-6 lg:mx-0 lg:px-0">
+      {/* Where we are + what to show. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 min-h-10">
+        <div className="flex items-center gap-1.5 min-w-0 flex-1">
+          {currentFolder && renamingId === currentFolder.id ? (
+            <FolderNameInput
+              initial={currentFolder.name}
+              onSubmit={(name) => handleRenameFolder(currentFolder.id, name)}
+              onCancel={() => setRenamingId(null)}
+              className="text-lg max-w-sm"
+            />
+          ) : (
+            <h2
+              className="text-lg font-semibold truncate"
+              onDoubleClick={() => currentFolder && setRenamingId(currentFolder.id)}
+            >
+              {placeTitle}
+            </h2>
+          )}
+          {folderFilter && !isLoading && (
+            <span className="shrink-0 text-sm text-muted-foreground tabular-nums">
+              {pluralize(placeTests.length, PLURAL.test)}
+            </span>
+          )}
+          {currentFolder && renamingId !== currentFolder.id && (
+            <FolderActions
+              onRename={() => setRenamingId(currentFolder.id)}
+              onDelete={() => setConfirmDeleteFolder(currentFolder)}
+            />
+          )}
+        </div>
+        {/* Kept while a filter is on, so an empty result can always be undone. */}
+        {!isLoading && (placeTests.length > 0 || status !== "all") && (
+          <SegmentedControl
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "all", label: "Усі" },
+              { value: "draft", label: <>Чернетки <span className="opacity-60 tabular-nums">{placeTests.length - placePublished}</span></> },
+              { value: "published", label: <>Опубліковані <span className="opacity-60 tabular-nums">{placePublished}</span></> },
+            ]}
+          />
+        )}
+      </div>
+
       <div className="flex flex-wrap items-center gap-2">
         <SearchInput
           value={search}
@@ -645,7 +708,7 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
         </button>
         <button
           onClick={() =>
-            user && createMutation.mutate(folderFilter && folderFilter !== UNFILED ? folderFilter : null)
+            user && createMutation.mutate(currentFolder ? currentFolder.id : null)
           }
           disabled={createMutation.isPending}
           className="flex items-center gap-1.5 h-10 pointer-coarse:h-11 px-4 rounded-full bg-primary text-primary-foreground text-sm font-semibold shadow-pill-dark hover:opacity-90 transition-opacity disabled:opacity-50"
@@ -655,8 +718,9 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
         </button>
       </div>
 
-      {/* Quick access to folders (narrow screens): one tap shows just that folder, opened. */}
+      {/* Quick access to folders (narrow screens): one tap shows just that folder. */}
       {!isLoading && hasFolders && <FolderStrip>{folderNav(false)}</FolderStrip>}
+      {!isWide && newFolderInput}
       </div>
 
       <div className="pt-1 pb-4 lg:flex-1 lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:-mx-2 lg:px-2">
@@ -672,103 +736,72 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
         <EmptyState
           emoji="🔍"
           title="Нічого не знайдено"
-          description={`За запитом «${search.trim()}»`}
+          description={searching ? `За запитом «${search.trim()}»` : "Змініть фільтр або оберіть іншу папку"}
         />
       ) : (
-        <div className="space-y-2">
-          {visibleFolders.map(({ folder, list }) => {
-            const all = buckets[folder.id] ?? [];
-            const folderDrop =
-              drop?.kind === "folder" && drop.id === folder.id
-                ? drop.after
-                  ? "after"
-                  : "before"
-                : null;
+        <div className="space-y-6">
+          {shownGroups.map(({ key, name, list }) => {
+            const into = drop?.kind === "into" && drop.key === key;
             return (
-              <FolderSection
-                key={folder.id}
-                name={folder.name}
-                highlight={search}
-                count={all.length}
-                publishedCount={all.filter((t) => t.published).length}
-                expanded={searching || folderFilter === folder.id || !collapsed.has(folder.id)}
-                renaming={renamingId === folder.id}
-                draggable={dragEnabled}
-                isDragSrc={drag?.kind === "folder" && drag.id === folder.id}
-                isDropInto={drop?.kind === "into" && drop.key === folder.id}
-                dropIndicator={folderDrop}
-                creatingTest={createMutation.isPending}
-                onToggle={() =>
-                  setFolderExpanded(folder.id, collapsed.has(folder.id))
-                }
-                onRenameStart={() => setRenamingId(folder.id)}
-                onRename={(name) => handleRenameFolder(folder.id, name)}
-                onRenameCancel={() => setRenamingId(null)}
-                onAddTest={() => user && createMutation.mutate(folder.id)}
-                onDelete={() => setConfirmDeleteFolder(folder)}
-                onHeaderDragStart={(e) =>
-                  startDrag(e, { kind: "folder", id: folder.id })
-                }
-                onHeaderDragOver={(e) => onFolderHeaderDragOver(e, folder.id)}
-                onBodyDragOver={(e) => onAreaDragOver(e, folder.id)}
-                onDrop={handleDrop}
-                onDragEnd={endDrag}
-              >
-                {renderTests(folder.id, list)}
-              </FolderSection>
+              <section key={key} aria-label={folderFilter ? undefined : name} className="space-y-2">
+                {/* «Усі тести»: a quiet label per folder; a click opens that folder. */}
+                {!folderFilter && (
+                  <button
+                    type="button"
+                    onClick={() => setFolderFilter(key)}
+                    onDragOver={(e) => onAreaDragOver(e, key)}
+                    onDrop={handleDrop}
+                    className={cn(
+                      "flex items-center gap-1.5 px-1 text-[13px] font-semibold transition-colors",
+                      into ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {key === UNFILED ? <Inbox size={14} /> : <Folder size={14} />}
+                    {name}
+                    <span className="font-normal tabular-nums opacity-70">{buckets[key]?.length ?? 0}</span>
+                  </button>
+                )}
+                {list.length === 0 ? (
+                  <div
+                    onDragOver={(e) => onAreaDragOver(e, key)}
+                    onDrop={handleDrop}
+                    className={cn(
+                      "rounded-[18px] border border-dashed py-10 text-center text-sm transition-colors",
+                      into ? "border-primary/60 bg-primary/5 text-primary" : "border-border text-muted-foreground",
+                    )}
+                  >
+                    {key === UNFILED ? (
+                      "Тут з’являться тести, вийняті з папок"
+                    ) : (
+                      <>
+                        <span className="[@media(hover:none)]:hidden">Перетягніть сюди тести або </span>
+                        <span className="hidden [@media(hover:none)]:inline">Порожня папка · </span>
+                        <button
+                          type="button"
+                          onClick={() => user && createMutation.mutate(key)}
+                          disabled={createMutation.isPending}
+                          className="text-primary font-semibold underline-offset-4 hover:underline disabled:opacity-50 pointer-coarse:py-2"
+                        >
+                          створіть тест тут
+                        </button>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div
+                    onDragOver={(e) => onAreaDragOver(e, key)}
+                    onDrop={handleDrop}
+                    className={cn(
+                      "rounded-[18px] border bg-card divide-y divide-border/50 overflow-hidden transition-colors",
+                      into ? "border-primary/60 ring-2 ring-primary/15" : "border-border/60",
+                    )}
+                  >
+                    {renderTests(key, list)}
+                  </div>
+                )}
+              </section>
             );
           })}
-
-          {newFolder && (
-            <div className="rounded-2xl border border-primary/40 bg-card px-4 py-3 flex items-center gap-3 animate-in fade-in-0 slide-in-from-top-1 duration-150">
-              <div className="w-8 h-8 rounded-xl flex items-center justify-center shrink-0 bg-primary/10 text-primary">
-                <Folder size={16} />
-              </div>
-              <div className="flex-1 min-w-0 pl-2">
-                <FolderNameInput
-                  onSubmit={handleCreateFolder}
-                  onCancel={() => setNewFolder(null)}
-                />
-              </div>
-              <span className="hidden sm:block text-[11px] text-muted-foreground shrink-0">
-                Enter — зберегти · Esc — скасувати
-              </span>
-            </div>
-          )}
-
-          {/* Tests outside any folder */}
-          {showUnfiled && (unfiled.length > 0 || draggingTestFromFolder || folderFilter === UNFILED) && (
-            <div
-              className={cn("space-y-2", hasFolders && "pt-3")}
-              onDragOver={(e) => onAreaDragOver(e, UNFILED)}
-              onDrop={handleDrop}
-            >
-              {hasFolders && (
-                <div className="flex items-center gap-2 px-1 text-xs font-medium text-muted-foreground">
-                  <Inbox size={13} />
-                  <span>Без папки</span>
-                  <span className="text-muted-foreground/60">
-                    · {pluralize(buckets[UNFILED].length, PLURAL.test)}
-                  </span>
-                  <div className="flex-1 h-px bg-border/50 ml-1" />
-                </div>
-              )}
-              {unfiled.length === 0 ? (
-                <div
-                  className={cn(
-                    "rounded-2xl border border-dashed py-6 text-center text-xs transition-colors",
-                    drop?.kind === "into" && drop.key === UNFILED
-                      ? "border-primary/60 bg-primary/5 text-primary"
-                      : "border-border/50 text-muted-foreground",
-                  )}
-                >
-                  Перетягніть сюди, щоб вийняти тест з папки
-                </div>
-              ) : (
-                renderTests(UNFILED, unfiled)
-              )}
-            </div>
-          )}
         </div>
       )}
 
@@ -799,12 +832,50 @@ export function TestsManager({ pageTitle, owner, basePath }: TestsManagerProps) 
   );
 }
 
+/** «⋯» next to the open folder's name: the folder's own actions live with it. */
+function FolderActions({ onRename, onDelete }: { onRename: () => void; onDelete: () => void }) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger aria-label="Дії з папкою" className={menuTriggerCls}>
+        <MoreHorizontal size={17} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner sideOffset={6} align="start" className="z-50 outline-none">
+          <Menu.Popup className={menuPopupCls}>
+            <Menu.Item onClick={onRename} className={menuItemCls}>
+              <Pencil size={15} className="text-muted-foreground" /> Перейменувати
+            </Menu.Item>
+            <div className="my-1 h-px bg-border/60" />
+            <Menu.Item onClick={onDelete} className={cn(menuItemCls, "text-destructive data-[highlighted]:bg-destructive/10")}>
+              <Trash2 size={15} /> Видалити папку
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
+  );
+}
+
+interface ChipDnd {
+  onDragOver: (e: React.DragEvent) => void;
+  onDrop: (e: React.DragEvent) => void;
+  /** A test hovers over this folder: it will land inside. */
+  dropInto: boolean;
+  draggable?: boolean;
+  onDragStart?: (e: React.DragEvent) => void;
+  onDragEnd?: () => void;
+  isDragSrc?: boolean;
+  /** A folder is dragged over this one: where it will go. */
+  dropLine?: "before" | "after" | null;
+}
+
 function FolderChip({
   active,
   onClick,
   count,
   icon,
   vertical,
+  dnd,
   children,
 }: {
   active: boolean;
@@ -813,32 +884,57 @@ function FolderChip({
   icon?: boolean;
   /** A row of the side column instead of a chip. */
   vertical?: boolean;
+  /** Side column only: a drop target for tests, and folders drag to reorder. */
+  dnd?: ChipDnd;
   children: React.ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      title={typeof children === "string" ? children : undefined}
-      className={cn(
-        "inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap transition-colors",
-        vertical
-          ? "w-full h-10 px-3 rounded-[12px]"
-          : "shrink-0 gap-1.5 h-9 pointer-coarse:h-10 px-3.5 rounded-full border",
-        active
-          ? "bg-primary text-primary-foreground border-primary"
-          : vertical
-            ? "text-foreground/80 hover:bg-muted/60"
-            : "bg-card border-border/50 text-foreground/80 hover:bg-muted",
+    <div className={cn("relative", !vertical && "shrink-0")}>
+      {dnd?.dropLine && (
+        <div
+          className={cn(
+            "absolute left-3 right-3 h-0.5 rounded-full bg-primary pointer-events-none z-10",
+            dnd.dropLine === "before" ? "-top-px" : "-bottom-px",
+          )}
+        />
       )}
-    >
-      {icon && <Folder size={15} className={cn("shrink-0", active ? "opacity-80" : "text-primary")} />}
-      <span className={cn("truncate", vertical ? "flex-1 min-w-0 text-left" : "max-w-48")}>{children}</span>
-      <span className={cn("shrink-0 text-xs tabular-nums", active ? "opacity-70" : "text-muted-foreground")}>
-        {count}
-      </span>
-    </button>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={active}
+        title={typeof children === "string" ? children : undefined}
+        draggable={dnd?.draggable}
+        onDragStart={dnd?.onDragStart}
+        onDragEnd={dnd?.onDragEnd}
+        onDragOver={dnd?.onDragOver}
+        onDrop={dnd?.onDrop}
+        className={cn(
+          "inline-flex items-center gap-2 text-sm font-medium whitespace-nowrap transition-colors",
+          vertical
+            ? "w-full h-10 px-3 rounded-[12px]"
+            : "shrink-0 gap-1.5 h-9 pointer-coarse:h-10 px-3.5 rounded-full border",
+          dnd?.dropInto
+            ? "bg-primary/10 text-primary ring-2 ring-primary/40"
+            : active
+              ? "bg-primary text-primary-foreground border-primary"
+              : vertical
+                ? "text-foreground/80 hover:bg-muted/60"
+                : "bg-card border-border/50 text-foreground/80 hover:bg-muted",
+          dnd?.isDragSrc && "opacity-40",
+        )}
+      >
+        {icon && <Folder size={15} className={cn("shrink-0", active && !dnd?.dropInto ? "opacity-80" : "text-primary")} />}
+        <span className={cn("truncate", vertical ? "flex-1 min-w-0 text-left" : "max-w-48")}>{children}</span>
+        <span
+          className={cn(
+            "shrink-0 text-xs tabular-nums",
+            active && !dnd?.dropInto ? "opacity-70" : count === 0 ? "text-muted-foreground/50" : "text-muted-foreground",
+          )}
+        >
+          {count}
+        </span>
+      </button>
+    </div>
   );
 }
 

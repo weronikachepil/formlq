@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Menu } from "@base-ui/react/menu";
+import { MoreHorizontal, RefreshCw } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -10,6 +12,7 @@ import { pluralize, PLURAL } from "@/lib/format";
 import { TestsManager } from "@/components/admin/tests/TestsManager";
 import { TeacherTestsList } from "@/components/admin/tests/TeacherTestsList";
 import { SegmentedControl } from "@/components/admin/test-editor/primitives";
+import { menuItemCls, menuPopupCls, menuTriggerCls } from "@/components/admin/tests/TestRow";
 
 type Tab = "platform" | "teachers";
 
@@ -46,32 +49,50 @@ export default function AdminTestsPage() {
 }
 
 /**
- * The catalog shows how many people finished each test. Results saved before that counter
- * existed are counted here, once (the counter then keeps itself up to date).
+ * Rare maintenance actions for the whole catalog, kept out of the way in «⋯».
+ *
+ * «Перерахувати проходження»: the catalog shows how many people finished each test.
+ * Results saved before that counter existed are counted here, once (the counter then
+ * keeps itself up to date). It only counts, so it is safe to run again: no confirmation.
  */
 function RecountTakers() {
   const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
+
+  async function recount() {
+    setBusy(true);
+    const id = toast.loading("Рахую проходження…");
+    try {
+      const r = await recountTestTakers();
+      queryClient.invalidateQueries({ queryKey: queryKeys.tests.published });
+      toast.success(`Пораховано: ${pluralize(r.tests, PLURAL.test)}, ${pluralize(r.people, ["людина", "людини", "людей"])}`, { id });
+    } catch {
+      toast.error("Не вдалося перерахувати. Спробуйте ще раз", { id });
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <button
-      type="button"
-      disabled={busy}
-      title="Порахувати, скільки людей пройшли кожен тест, з урахуванням давніших результатів"
-      className="ml-auto text-xs font-medium text-muted-foreground hover:text-foreground disabled:opacity-60 rounded-[8px] px-2.5 py-1.5 hover:bg-muted transition-colors"
-      onClick={async () => {
-        setBusy(true);
-        try {
-          const r = await recountTestTakers();
-          queryClient.invalidateQueries({ queryKey: queryKeys.tests.published });
-          toast.success(`Пораховано: ${pluralize(r.tests, PLURAL.test)}, ${pluralize(r.people, ["людина", "людини", "людей"])}`);
-        } catch {
-          toast.error("Не вдалося перерахувати. Спробуйте ще раз");
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
-      {busy ? "Рахую…" : "Перерахувати проходження"}
-    </button>
+    <Menu.Root>
+      <Menu.Trigger aria-label="Інші дії з каталогом" className={`ml-auto ${menuTriggerCls}`}>
+        <MoreHorizontal size={17} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner sideOffset={6} align="end" className="z-50 outline-none">
+          <Menu.Popup className={menuPopupCls}>
+            <Menu.Item onClick={recount} disabled={busy} className={menuItemCls}>
+              <RefreshCw size={15} className="shrink-0 text-muted-foreground" />
+              <span>
+                Перерахувати проходження
+                <span className="block text-xs text-muted-foreground">
+                  Врахувати давні результати в лічильниках каталогу
+                </span>
+              </span>
+            </Menu.Item>
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   );
 }
