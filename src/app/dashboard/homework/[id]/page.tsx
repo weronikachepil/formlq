@@ -13,7 +13,8 @@ import {
   updateResult,
   TestResult,
 } from "@/lib/tests";
-import { getHomework, updateHomework, Homework } from "@/lib/tutor";
+import { getHomework, subscribeHomework, updateHomework, Homework } from "@/lib/tutor";
+import { TaskHomework } from "@/components/homework/TaskHomework";
 import { uploadQuestionImage } from "@/lib/storage";
 import { useReferenceDrawer } from "@/context/ReferenceDrawerContext";
 import { formatDate } from "@/lib/format";
@@ -52,6 +53,11 @@ export default function HomeworkRunnerPage() {
         return;
       }
       setHomework(hw);
+      // A written task has no runner: the page below shows it (kept live).
+      if (hw.source === "task") {
+        setLoading(false);
+        return;
+      }
 
       // Referenced test and (if completed) the saved result are independent → fetch together.
       const [test, res] = await Promise.all([
@@ -104,6 +110,21 @@ export default function HomeworkRunnerPage() {
     })();
   }, [id, user, router]);
 
+  const isTask = homework?.source === "task";
+  useEffect(() => {
+    if (!isTask) return;
+    return subscribeHomework(id, (hw) => {
+      if (hw) setHomework(hw);
+    });
+  }, [isTask, id]);
+  // "now" for deadline wording; refreshed each minute.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!isTask) return;
+    const t = setInterval(() => setNow(Date.now()), 60000);
+    return () => clearInterval(t);
+  }, [isTask]);
+
   async function uploadImage(questionId: string, file: File): Promise<string> {
     return uploadQuestionImage(id, questionId, file);
   }
@@ -153,6 +174,7 @@ export default function HomeworkRunnerPage() {
     });
   }
 
+  if (!authLoading && !loading && homework && isTask) return <TaskHomework hw={homework} now={now} />;
   if (authLoading || loading || !config) return <SpinnerScreen />;
 
   const detailsCard = homework && (

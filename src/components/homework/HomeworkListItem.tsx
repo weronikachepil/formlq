@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CalendarClock, ChevronRight } from "lucide-react";
 import type { Homework } from "@/lib/tutor";
-import type { HomeworkAudience } from "@/lib/homework-status";
+import { formatDueCountdown, isHomeworkOverdue, type HomeworkAudience } from "@/lib/homework-status";
 import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { HomeworkStatusPill } from "./HomeworkStatusPill";
@@ -16,6 +16,10 @@ interface HomeworkListItemProps {
   overdue?: boolean;
   /** Compact nested variant (inside a section card): smaller radius, no chevron. */
   compact?: boolean;
+  /** Current time: overdue homework then says «Прострочено на 2 дні» instead of its status. */
+  now?: number;
+  /** A button beside the status (e.g. a quick action); sits above the row's link. */
+  action?: React.ReactNode;
 }
 
 /** Homework row used in student/tutor/admin homework lists. */
@@ -26,14 +30,18 @@ export function HomeworkListItem({
   subtitle,
   overdue,
   compact,
+  now,
+  action,
 }: HomeworkListItemProps) {
-  const line = subtitle ?? (hw.dueAt ? <HomeworkDue hw={hw} /> : null);
+  const line =
+    subtitle ?? (hw.dueAt ? <HomeworkDue hw={hw} /> : hw.status !== "completed" && !compact ? "без терміну" : null);
+  const late = now !== undefined && hw.dueAt && isHomeworkOverdue(hw, now) ? formatDueCountdown(hw.dueAt.toMillis(), now) : null;
+  const overdueLabel = late ? late[0].toUpperCase() + late.slice(1) : undefined;
 
   return (
-    <Link
-      href={href}
+    <div
       className={cn(
-        "w-full text-left border flex items-center group transition-all",
+        "relative w-full text-left border flex items-center group transition-all",
         compact
           ? "rounded-xl bg-background px-3 py-2 gap-2.5"
           : "rounded-2xl bg-card px-4 py-3 gap-3",
@@ -46,19 +54,27 @@ export function HomeworkListItem({
       )}
     >
       <div className="flex-1 min-w-0">
-        <p className={cn("text-sm truncate", compact ? "font-medium" : "font-semibold")}>
+        {/* The title is the link; it stretches over the whole row. */}
+        <Link
+          href={href}
+          className={cn(
+            "block text-sm truncate outline-none after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] focus-visible:underline",
+            compact ? "font-medium" : "font-semibold",
+          )}
+        >
           {hw.title}
-        </p>
+        </Link>
         {line && <p className="text-xs text-muted-foreground truncate">{line}</p>}
       </div>
-      <HomeworkStatusPill status={hw.status} audience={audience} />
+      {action && <div className="relative z-10 shrink-0">{action}</div>}
+      <HomeworkStatusPill status={hw.status} audience={audience} overdueLabel={overdueLabel} hw={hw} />
       {!compact && (
         <ChevronRight
           size={14}
           className="text-muted-foreground/40 group-hover:text-muted-foreground transition-colors shrink-0"
         />
       )}
-    </Link>
+    </div>
   );
 }
 

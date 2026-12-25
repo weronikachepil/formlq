@@ -1,5 +1,5 @@
-import { CheckCircle2, Hourglass, Play, type LucideIcon } from "lucide-react";
-import type { HomeworkStatus } from "@/lib/tutor";
+import { CheckCircle2, Eye, Hourglass, Play, RotateCcw, type LucideIcon } from "lucide-react";
+import type { Homework, HomeworkStatus } from "@/lib/tutor";
 import { calendarDaysBetween, formatHm } from "@/lib/calendar";
 import { pluralize } from "@/lib/format";
 
@@ -39,6 +39,59 @@ export function getHomeworkStatusMeta(
 ): StatusMeta {
   const copy = COPY[audience][status] ?? COPY[audience].assigned;
   return { ...copy, cls: TONE[status] ?? TONE.assigned };
+}
+
+/**
+ * Where a written task stands:
+ * - `todo`: nothing handed in yet;
+ * - `draft`: photos added, not handed in;
+ * - `returned`: the tutor sent it back for rework;
+ * - `submitted`: handed in, waiting for the tutor;
+ * - `reviewed`: checked (with a score unless the task has none).
+ */
+export type TaskState = "todo" | "draft" | "returned" | "submitted" | "reviewed";
+
+export function taskState(hw: Pick<Homework, "status" | "submission" | "review">): TaskState {
+  if (hw.status === "completed") return hw.review && !hw.review.returned ? "reviewed" : "submitted";
+  if (hw.review?.returned) return "returned";
+  return hw.submission?.photos.length ? "draft" : "todo";
+}
+
+/** "9 / 12" or null when unscored. */
+export function taskScoreLabel(hw: Pick<Homework, "review" | "maxScore">): string | null {
+  const s = hw.review?.score;
+  if (s === null || s === undefined || !hw.maxScore) return null;
+  return `${s} / ${hw.maxScore}`;
+}
+
+/** Share of the scale earned, % (for «Успішність»), or null. */
+export function taskScorePct(hw: Pick<Homework, "review" | "maxScore" | "status">): number | null {
+  if (hw.status !== "completed" || !hw.review || hw.review.returned) return null;
+  const s = hw.review.score;
+  if (s === null || s === undefined || !hw.maxScore) return null;
+  return (s / hw.maxScore) * 100;
+}
+
+/**
+ * Status chip for a homework: a written task says more than «Завершено» — whether it waits for
+ * the tutor's check, was sent back, or got its score.
+ */
+export function homeworkStatusMeta(
+  hw: Pick<Homework, "status" | "source" | "submission" | "review" | "maxScore">,
+  audience: HomeworkAudience,
+): StatusMeta {
+  if (hw.source === "task") {
+    const st = taskState(hw);
+    if (st === "submitted")
+      return audience === "tutor"
+        ? { label: "Чекає перевірки", Icon: Eye, cls: "text-violet-700 dark:text-violet-300 bg-violet-500/10" }
+        : { label: "На перевірці", Icon: Hourglass, cls: "text-blue-600 dark:text-blue-400 bg-blue-500/10" };
+    if (st === "returned")
+      return { label: "На доопрацюванні", Icon: RotateCcw, cls: TONE.in_progress };
+    if (st === "reviewed")
+      return { label: taskScoreLabel(hw) ?? "Перевірено", Icon: CheckCircle2, cls: TONE.completed };
+  }
+  return getHomeworkStatusMeta(hw.status, audience);
 }
 
 /** Not completed and past its deadline. */

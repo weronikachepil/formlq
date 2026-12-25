@@ -1,6 +1,6 @@
 import { isExamFailed, type TestResult } from "@/lib/tests";
 import type { Homework } from "@/lib/tutor";
-import { isHomeworkOverdue } from "@/lib/homework-status";
+import { isHomeworkOverdue, taskScorePct } from "@/lib/homework-status";
 
 /** How the score trend is measured: the НМТ 100–200 scale, or the share of points earned. */
 export type TrendMode = "nmt" | "pct";
@@ -75,11 +75,14 @@ export function homeworkDiscipline(list: Homework[], results: TestResult[], now:
       continue;
     }
     const r = hw.resultId ? byId.get(hw.resultId) : undefined;
-    const done = r?.completedAt?.toMillis();
+    // A written task is handed in on «Здати»; a test when its attempt is saved.
+    const done = hw.submission?.submittedAt?.toMillis() ?? r?.completedAt?.toMillis();
     const due = hw.dueAt?.toMillis();
     if (done !== undefined && due !== undefined && done > due) d.late++;
     else d.onTime++;
     if (r && r.maxRaw > 0) pcts.push((r.rawScore / r.maxRaw) * 100);
+    const taskPct = taskScorePct(hw);
+    if (taskPct !== null) pcts.push(taskPct);
   }
   d.averagePct = pcts.length ? mean(pcts) : null;
   return d;

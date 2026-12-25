@@ -165,7 +165,13 @@ export function subscribeTutorStudents(
 
 // --- Homework ---------------------------------------------------------------
 
-export type HomeworkSource = "test" | "custom";
+/** `task`: a written assignment the student does on paper and hands in as photos. */
+export type HomeworkSource = "test" | "custom" | "task";
+
+/** A photo of the student's work (Cloudinary, like the photos students attach to test answers). */
+export interface TaskPhoto {
+  url: string;
+}
 export type HomeworkStatus = "assigned" | "in_progress" | "completed";
 
 export interface Homework {
@@ -201,6 +207,17 @@ export interface Homework {
   groupId?: string;
   groupName?: string;
   assignId?: string;
+  /** source "task": the assignment (text may hold LaTeX) and pictures of it. */
+  task?: { text: string; images?: string[] };
+  /** source "task": the grading scale («з 12»); absent = checked without a score. */
+  maxScore?: number;
+  /**
+   * source "task": what the student hands in. Photos are kept as they are added (a draft);
+   * `submittedAt` is set on «Здати» (status then "completed") and cleared when returned.
+   */
+  submission?: { photos: TaskPhoto[]; text?: string; submittedAt?: Timestamp | null };
+  /** source "task": the tutor's check. `returned`: sent back for rework (status "in_progress"). */
+  review?: { score: number | null; comment: string; reviewedAt: Timestamp; returned?: boolean } | null;
   // Saved while the student is mid-attempt — lets them resume later.
   progress?: {
     answers: Record<string, string>;
@@ -258,6 +275,15 @@ export async function getHomework(id: string): Promise<Homework | null> {
   const snap = await getDoc(doc(db, "homework", id));
   if (!snap.exists()) return null;
   return { id: snap.id, ...snap.data() } as Homework;
+}
+
+/** One homework, live (a written task's state changes on both sides). */
+export function subscribeHomework(id: string, cb: (hw: Homework | null) => void): () => void {
+  return onSnapshot(
+    doc(db, "homework", id),
+    (snap) => cb(snap.exists() ? ({ id: snap.id, ...snap.data() } as Homework) : null),
+    () => cb(null),
+  );
 }
 
 export async function updateHomework(

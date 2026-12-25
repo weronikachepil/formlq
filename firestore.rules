@@ -199,6 +199,12 @@ service cloud.firestore {
     }
 
     // Homework assignments
+    function studentHomeworkUpdateOk() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      return !changed.hasAny(["tutorId", "studentId", "task", "maxScore", "source", "questions"])
+        && (!changed.hasAny(["review"]) || request.resource.data.review == null);
+    }
+
     match /homework/{hwId} {
       allow read: if isAuth() && (
         resource.data.tutorId == request.auth.uid
@@ -206,11 +212,13 @@ service cloud.firestore {
         || isEditor()
       );
       allow create: if isTutor() && request.resource.data.tutorId == request.auth.uid;
-      // Tutor owns it; student may update their own (status, resultId) on submit.
+      // Tutor owns it; the student may update their own (status, resultId, progress, the
+      // photos they hand in) but not who it belongs to, the task itself, or the tutor's grade —
+      // only clear it when handing the work in again.
       allow update: if isAuth() && (
         resource.data.tutorId == request.auth.uid
-        || resource.data.studentId == request.auth.uid
         || isEditor()
+        || (resource.data.studentId == request.auth.uid && studentHomeworkUpdateOk())
       );
       allow delete: if isAuth() && (resource.data.tutorId == request.auth.uid || isEditor());
     }
@@ -287,6 +295,22 @@ service cloud.firestore {
       // A student who renamed themselves refreshes their name on their lessons.
       allow update: if isAuth() && resource.data.studentId == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["studentName"]);
+    }
+
+    // Prepaid lesson packages (абонементи): kept by the tutor; the student may see their own.
+    match /lessonPackages/{packageId} {
+      allow read: if isAuth() && (
+        resource.data.tutorId == request.auth.uid
+        || resource.data.studentId == request.auth.uid
+      );
+      allow create: if isTutor() && request.resource.data.tutorId == request.auth.uid
+        && request.resource.data.studentId is string
+        && request.resource.data.lessons is int && request.resource.data.lessons > 0
+        && request.resource.data.amount is number && request.resource.data.amount >= 0
+        && request.resource.data.paidAt is timestamp;
+      allow update: if isAuth() && resource.data.tutorId == request.auth.uid
+        && request.resource.data.tutorId == resource.data.tutorId;
+      allow delete: if isAuth() && resource.data.tutorId == request.auth.uid;
     }
 
     // Whiteboards — listing metadata only; the live board is in the Realtime Database.
