@@ -3,14 +3,15 @@
 import { colorName, HL_COLORS, HL_WIDTHS } from "../constants";
 import { Icon } from "../icons";
 import { useBoard } from "../useBoard";
+import { WidthControl } from "./WidthControl";
 
 /** Highlighter colour and width (for the tool or selected highlighter strokes). */
 export function HighlighterPanel() {
   const { st, b } = useBoard();
   const sel = st.sel;
   const f = sel[0];
-  const hc = f ? f.c : st.style.hc;
-  const hs = f ? f.s : st.style.hs;
+  const hc = (f ? f.c : st.style.hc) ?? HL_COLORS[0];
+  const hs = (f ? f.s : st.style.hs) ?? HL_WIDTHS[1];
   return (
     <div className={"bd-insp" + (sel.length ? "" : " top")}>
       <div className="bd-sec">
@@ -29,17 +30,18 @@ export function HighlighterPanel() {
           ))}
         </div>
       </div>
-      <div className="bd-sec bd-line" title="Shift — рівна лінія для підкреслення. Маркер напівпрозорий і не закриває текст.">
-        {HL_WIDTHS.map((w) => (
-          <button
-            key={w}
-            className={"bd-w" + (hs === w ? " on" : "")}
-            aria-label={`Товщина ${w}`}
-            onClick={() => b()?.setHighlighter({ s: w })}
-          >
-            <i style={{ height: Math.max(4, w / 3) }} />
-          </button>
-        ))}
+      <div className="bd-sec" title="Shift — рівна лінія для підкреслення. Маркер напівпрозорий і не закриває текст.">
+        {sel.length > 0 && <span className="bd-lbl">Товщина</span>}
+        <WidthControl
+          compact={!sel.length}
+          value={hs}
+          min={6}
+          max={64}
+          presets={HL_WIDTHS}
+          color={hc}
+          translucent
+          onCommit={(w) => b()?.setHighlighter({ s: w })}
+        />
       </div>
       {sel.length > 0 && (
         <div className="bd-sec bd-line bd-actions">

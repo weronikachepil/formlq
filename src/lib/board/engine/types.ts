@@ -920,6 +920,14 @@ export interface BoardPrefs {
   pressure: boolean;
   /** The eraser removes only the part of a stroke it passes over (else whole strokes). */
   eraseParts: boolean;
+  /** Favourite pens (colour + width), picked with one tap or keys 1–5. */
+  pens: PenPreset[];
+}
+
+/** A favourite pen: colour and width. */
+export interface PenPreset {
+  c: string;
+  s: number;
 }
 
 /** MathBoard.style: current drawing style for new objects. */

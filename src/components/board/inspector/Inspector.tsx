@@ -1,5 +1,6 @@
 "use client";
 
+import { MAX_PENS } from "@/lib/board/engine/board";
 import type { BoardObject, PolygonObject } from "@/lib/board/engine/types";
 import { colorName, COLORS, SHAPE_TOOLS, WIDTHS } from "../constants";
 import { Icon } from "../icons";
@@ -10,8 +11,9 @@ import { GraphProps } from "./GraphProps";
 import { HighlighterPanel } from "./HighlighterPanel";
 import { ChartProps, ColmathProps, CplaneProps, DiceProps, FmodelProps, TrigProps } from "./MathObjProps";
 import { CirclesProps, MarksToggle, PolygonProps, PolygonValues, QuadProps, TriangleProps } from "./PolygonProps";
-import { MenuTabs, useMenuTab } from "../controls";
+import { MenuTabs, Popover, SwitchRow, useMenuTab } from "../controls";
 import { SolidProps } from "./SolidProps";
+import { WidthControl } from "./WidthControl";
 import { FontProps, NewSizeProps, TextStyleProps } from "./TextProps";
 
 const STROKE_TYPES = ["stroke", "line", "ellipse", "polygon", "angle", "fmodel", "colmath"];
@@ -53,6 +55,7 @@ export function Inspector() {
 
   const styleBlock = (
     <>
+      {bar && tool === "pen" && <PenFavorites />}
       {hasColor && (
         <div className="bd-sec">
           <div className="bd-colors">
@@ -72,18 +75,17 @@ export function Inspector() {
       )}
 
       {hasStroke && (
-        <div className="bd-sec bd-line">
-          {WIDTHS.map((w) => (
-            <button
-              key={w}
-              className={"bd-w" + (curSize === w ? " on" : "")}
-              title={`Товщина ${w}`}
-              aria-label={`Товщина ${w}`}
-              onClick={() => b()?.setStyle({ s: w })}
-            >
-              <i style={{ height: Math.max(2, w) }} />
-            </button>
-          ))}
+        <div className="bd-sec">
+          {!bar && <span className="bd-lbl">Товщина</span>}
+          <WidthControl
+            compact={bar}
+            value={curSize}
+            min={1}
+            max={PEN_MAX}
+            presets={WIDTHS}
+            color={curColor}
+            onCommit={(w) => b()?.setStyle({ s: w })}
+          />
         </div>
       )}
 
@@ -97,24 +99,23 @@ export function Inspector() {
         />
       )}
 
+      {/* Set once and forgotten: behind one button instead of two always-dark chips. */}
       {tool === "pen" && sel.length === 0 && (
-        <div className="bd-sec bd-line">
-          <button
-            className={"bd-chip-btn" + (st.prefs.pressure ? " on" : "")}
-            title="Лінія товща, коли сильніше натискаєте стилусом"
-            aria-pressed={st.prefs.pressure}
-            onClick={() => b()?.setPrefs({ pressure: !st.prefs.pressure })}
-          >
-            Натиск
-          </button>
-          <button
-            className={"bd-chip-btn" + (st.prefs.recognize ? " on" : "")}
-            title="Намалюйте коло, трикутник, прямокутник чи рівну лінію і затримайте ручку — фігура вирівняється. З лінійкою ручка малює вздовж її краю, Shift — рівна лінія."
-            aria-pressed={st.prefs.recognize}
-            onClick={() => b()?.setPrefs({ recognize: !st.prefs.recognize })}
-          >
-            Розпізнавати фігури
-          </button>
+        <div className="bd-sec">
+          <Popover label="Налаштування ручки" button={<Icon name="tune" size={19} />}>
+            <SwitchRow
+              title="Натиск стилуса"
+              text="Лінія товща, коли натискаєте сильніше"
+              on={st.prefs.pressure}
+              onToggle={() => b()?.setPrefs({ pressure: !st.prefs.pressure })}
+            />
+            <SwitchRow
+              title="Розпізнавати фігури"
+              text="Намалюйте коло чи трикутник і затримайте ручку — фігура вирівняється"
+              on={st.prefs.recognize}
+              onToggle={() => b()?.setPrefs({ recognize: !st.prefs.recognize })}
+            />
+          </Popover>
         </div>
       )}
 
@@ -249,49 +250,104 @@ export function Inspector() {
   );
 }
 
-const ERASER_SIZES: [px: number, name: string][] = [
-  [6, "Мала"],
-  [12, "Середня"],
-  [24, "Велика"],
-];
+/** Widest pen stroke the slider offers (the presets stop at 20). */
+const PEN_MAX = 30;
 
-/** Eraser size, in a slim bar at the top like the pen's. */
+/** Stroke width in a favourite-pen button: the real widths (2…20) squeezed to fit 28px. */
+const penIconWidth = (s: number) => Math.min(9, 1.6 + s * 0.4);
+
+/**
+ * Favourite pens, as in note apps: one tap (or keys 1–5) for a colour and width used often,
+ * e.g. black for writing and red for corrections. The star saves or removes the current pen.
+ */
+function PenFavorites() {
+  const { st, b } = useBoard();
+  const pens = st.prefs.pens;
+  const { c, s } = st.style;
+  const at = pens.findIndex((p) => p.c === c && p.s === s);
+  const full = pens.length >= MAX_PENS;
+  const toggle = () => {
+    if (at >= 0) b()?.setPrefs({ pens: pens.filter((_, i) => i !== at) });
+    else if (!full) b()?.setPrefs({ pens: [...pens, { c, s }] });
+  };
+  return (
+    <div className="bd-sec bd-line" role="group" aria-label="Обрані ручки">
+      {pens.map((p, i) => {
+        const name = `${colorName(p.c)}, товщина ${p.s}`;
+        return (
+          <button
+            key={i}
+            className={"bd-w" + (i === at ? " on" : "")}
+            title={`${name} (${i + 1})`}
+            aria-label={name}
+            aria-pressed={i === at}
+            onClick={() => b()?.usePen(i)}
+          >
+            <svg width="22" height="16" viewBox="0 0 22 16" aria-hidden>
+              <path d="M3 11c3-6 5-6 7-2s4 4 9-4" fill="none" stroke={p.c} strokeWidth={penIconWidth(p.s)} strokeLinecap="round" />
+            </svg>
+          </button>
+        );
+      })}
+      <button
+        className="bd-w"
+        title={at >= 0 ? "Прибрати з обраних" : full ? `Обраних уже ${MAX_PENS}: приберіть одну, щоб додати` : "Зберегти цю ручку в обрані"}
+        aria-label={at >= 0 ? "Прибрати з обраних" : "Зберегти в обрані"}
+        disabled={at < 0 && full}
+        onClick={toggle}
+      >
+        <Icon name={at >= 0 ? "star_on" : "star"} size={18} />
+      </button>
+    </div>
+  );
+}
+
+/** Eraser sizes (radius in screen px): small, medium, large, for wiping. */
+const ERASER_PRESETS = [6, 12, 24, 40];
+
+/** Eraser size and mode, in a slim bar at the top like the pen's. */
 function EraserPanel() {
   const { st, b } = useBoard();
   const cur = st.prefs.eraser || 10;
+  const parts = st.prefs.eraseParts;
   return (
     <div className="bd-insp top">
-      <div className="bd-sec bd-line">
-        <span className="bd-lbl">Гумка</span>
-        {ERASER_SIZES.map(([px, name]) => (
+      <div className="bd-sec">
+        <WidthControl
+          compact
+          value={cur}
+          min={3}
+          max={48}
+          presets={ERASER_PRESETS}
+          color="currentColor"
+          eraser={{ cutsPart: parts }}
+          onCommit={(px) => b()?.setPrefs({ eraser: px })}
+        />
+      </div>
+      {/* What it erases is the eraser's main choice, so it stays in view (one segmented pair). */}
+      <div className="bd-sec">
+        <div className="bd-seg" role="radiogroup" aria-label="Що стирати">
           <button
-            key={px}
-            className={"bd-w" + (Math.abs(cur - px) < 3 ? " on" : "")}
-            title={name}
-            aria-label={`${name} гумка`}
-            aria-pressed={Math.abs(cur - px) < 3}
-            onClick={() => b()?.setPrefs({ eraser: px })}
+            type="button"
+            role="radio"
+            aria-checked={parts}
+            className={parts ? "on" : undefined}
+            title="Стирає лише те, що під гумкою"
+            onClick={() => b()?.setPrefs({ eraseParts: true })}
           >
-            <i style={{ width: px, height: px, borderRadius: "50%" }} />
+            Частину
           </button>
-        ))}
-        <i className="sep v" />
-        <button
-          className={"bd-chip-btn" + (st.prefs.eraseParts ? " on" : "")}
-          aria-pressed={st.prefs.eraseParts}
-          title="Стирає лише те, що під гумкою"
-          onClick={() => b()?.setPrefs({ eraseParts: true })}
-        >
-          Частину
-        </button>
-        <button
-          className={"bd-chip-btn" + (!st.prefs.eraseParts ? " on" : "")}
-          aria-pressed={!st.prefs.eraseParts}
-          title="Стирає штрих повністю"
-          onClick={() => b()?.setPrefs({ eraseParts: false })}
-        >
-          Штрих
-        </button>
+          <button
+            type="button"
+            role="radio"
+            aria-checked={!parts}
+            className={!parts ? "on" : undefined}
+            title="Стирає штрих повністю, варто лише торкнутися"
+            onClick={() => b()?.setPrefs({ eraseParts: false })}
+          >
+            Штрих
+          </button>
+        </div>
       </div>
     </div>
   );

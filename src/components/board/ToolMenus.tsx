@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { GRAPH_PRESETS, type MathBoard } from "@/lib/board/engine/board";
 import { SOLID_KINDS } from "@/lib/board/engine/solid";
 import { MenuItem, MenuTabs, TimerRow, useMenuTab } from "./controls";
@@ -37,7 +37,7 @@ export function ToolMenus({ mc }: { mc: MenuControl }) {
   const isTest = !!st.pages.find((p) => p.id === st.page)?.test;
 
   return (
-    <div className="bd-menus">
+    <MenuFrame menu={menu}>
       {menu === "insert" && <InsertMenu run={run} openDialog={openDialog} />}
 
       {menu === "shapes" && <ShapesMenu mc={mc} />}
@@ -45,7 +45,41 @@ export function ToolMenus({ mc }: { mc: MenuControl }) {
       {menu === "lesson" && <LessonMenu run={run} mc={mc} isTest={isTest} />}
 
       {menu === "instr" && <GeometryMenu run={run} mc={mc} />}
+    </MenuFrame>
+  );
+}
 
+/**
+ * Places the open menu level with the button that opened it (not at the toolbar's top), so the
+ * eye and the hand don't travel; it slides up only as far as needed to stay on screen. Phones
+ * dock menus above the bottom bar instead (CSS), so there it leaves the position alone.
+ */
+function MenuFrame({ menu, children }: { menu: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const place = () => {
+      const host = el.offsetParent as HTMLElement | null;
+      const btn = host?.querySelector<HTMLElement>('.bd-tools [aria-expanded="true"]');
+      if (!host || !btn || window.matchMedia("(max-width: 760px)").matches) {
+        el.style.top = "";
+        return;
+      }
+      const h = host.getBoundingClientRect();
+      const want = btn.getBoundingClientRect().top - h.top - 12;
+      const max = h.height - el.offsetHeight - 14;
+      el.style.top = Math.max(14, Math.min(want, max)) + "px";
+    };
+    place();
+    // Switching tabs changes the menu's height.
+    const ro = new ResizeObserver(place);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [menu]);
+  return (
+    <div ref={ref} className="bd-menus">
+      {children}
     </div>
   );
 }

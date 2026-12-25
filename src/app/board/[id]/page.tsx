@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
@@ -31,6 +31,8 @@ export default function BoardPage() {
   const [board, setBoard] = useState<Board | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
   const [versionsOpen, setVersionsOpen] = useState(false);
+  // The top bar's «save» button reaches the board through this.
+  const exportRef = useRef<((kind: "png" | "pdf") => void) | null>(null);
   // Bumped after a version restore to remount the board with fresh state.
   const [mount, setMount] = useState(0);
 
@@ -76,13 +78,19 @@ export default function BoardPage() {
   return (
     <div className={"mathboard mb-page " + boardFonts}>
       <div className="board-wrap">
-        <BoardTopBar board={board} isOwner={isOwner} onOpenVersions={() => setVersionsOpen(true)} />
+        <BoardTopBar
+          board={board}
+          isOwner={isOwner}
+          onOpenVersions={() => setVersionsOpen(true)}
+          onExport={(kind) => exportRef.current?.(kind)}
+        />
         <div className="board-canvas">
           <BoardCanvas
             key={mount}
             boardId={board.id}
             isOwner={isOwner}
             user={{ uid: user.uid, name, color: userColor(user.uid) }}
+            exportRef={exportRef}
           />
         </div>
         {isOwner && (

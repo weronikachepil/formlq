@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { ChevronRight, Link2, Pencil, Plus, Presentation, Trash2, X } from "lucide-react";
+import Link from "next/link";
+import { Menu } from "@base-ui/react/menu";
+import { Link2, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import {
   boardErrorMessage,
@@ -25,6 +27,9 @@ import { IconButton } from "@/components/ui/icon-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SpinnerPage } from "@/components/ui/spinner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { SearchInput } from "@/components/ui/search-input";
+import { menuItemCls, menuPopupCls, menuTriggerCls } from "@/components/ui/menu-styles";
+import { cn } from "@/lib/utils";
 import { RenameBoardDialog } from "@/components/boards/RenameBoardDialog";
 
 interface BoardsListProps {
@@ -45,6 +50,8 @@ export function BoardsList({ emptyHint, fallbackName }: BoardsListProps) {
   const [loading, setLoading] = useState(true);
   const [title, setTitle] = useState("");
   const [creating, setCreating] = useState(false);
+  const [naming, setNaming] = useState(false);
+  const [query, setQuery] = useState("");
   const [renaming, setRenaming] = useState<Board | null>(null);
   const [deleting, setDeleting] = useState<Board | null>(null);
   const [visits, setVisits] = useState<BoardVisit[]>([]);
@@ -116,98 +123,132 @@ export function BoardsList({ emptyHint, fallbackName }: BoardsListProps) {
     }
   }
 
+  const q = query.trim().toLowerCase();
+  const shownBoards = q ? boards.filter((b) => b.title.toLowerCase().includes(q)) : boards;
+  const shownVisits = q ? visits.filter((v) => v.title.toLowerCase().includes(q)) : visits;
+  // A filter only earns its place once the lists stop fitting on a screen.
+  const searchable = boards.length + visits.length > 8;
+
   return (
-    <div className="space-y-5">
-      <form onSubmit={handleCreate} className="flex gap-2">
-        <Input
-          value={title}
-          onChange={(e) => setTitle(e.target.value)}
-          placeholder="Назва, напр. «Квадратні рівняння, 9 клас»"
-          maxLength={100}
-          className="h-11"
-        />
-        <Button type="submit" size="lg" className="gap-1.5" disabled={creating}>
-          <Plus size={16} />
-          Нова дошка
-        </Button>
-      </form>
-
-      {loading ? (
-        <SpinnerPage />
-      ) : boards.length === 0 ? (
-        <EmptyState
-          emoji="🧑‍🏫"
-          title="Дошок ще немає"
-          description={emptyHint}
-        />
-      ) : (
-        <div className="space-y-2">
-          <h2 className="px-1 font-heading text-lg font-bold">Мої дошки<span className="ml-2 text-sm font-medium text-muted-foreground">{boards.length}</span></h2>
-          {boards.map((b) => (
-            <div
-              key={b.id}
-              onClick={() => router.push(`/board/${b.id}`)}
-              className="rounded-[14px] bg-card px-4 py-3.5 flex items-center gap-3 group transition-shadow cursor-pointer hover:shadow-[0_8px_28px_rgba(20,38,42,0.08)]"
-            >
-              <div className="w-10 h-10 rounded-full bg-peach/60 text-[#14262a] dark:bg-peach/20 dark:text-foreground flex items-center justify-center shrink-0">
-                <Presentation size={16} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[15px] font-semibold truncate">{b.title}</p>
-                <p className="text-xs text-muted-foreground truncate">
-                  Змінено {timeAgo(b.updatedAt?.toDate())}
-                </p>
-              </div>
-              <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                <IconButton label="Скопіювати посилання" tone="primary" onClick={() => copyLink(b)}>
-                  <Link2 size={14} />
-                </IconButton>
-                <IconButton label="Перейменувати" onClick={() => setRenaming(b)}>
-                  <Pencil size={14} />
-                </IconButton>
-                <IconButton label="Видалити" tone="danger" onClick={() => setDeleting(b)}>
-                  <Trash2 size={14} />
-                </IconButton>
-              </div>
-              <ChevronRight
-                size={14}
-                className="text-muted-foreground/30 group-hover:text-muted-foreground shrink-0"
+    <div className="space-y-8">
+      <section className="space-y-3" aria-labelledby="my-boards">
+        <div className="flex min-h-11 flex-wrap items-center gap-2">
+          <h2 id="my-boards" className="mr-auto px-1 font-heading text-lg font-bold">
+            Мої дошки
+            {boards.length > 0 && <span className="ml-2 text-sm font-medium text-muted-foreground">{boards.length}</span>}
+          </h2>
+          {searchable && !naming && (
+            <SearchInput value={query} onChange={setQuery} size="sm" placeholder="Знайти дошку" wrapperClassName="w-full sm:w-56 order-last sm:order-none" />
+          )}
+          {naming ? (
+            <form onSubmit={handleCreate} className="flex w-full gap-2 sm:w-auto">
+              <Input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setNaming(false);
+                    setTitle("");
+                  }
+                }}
+                placeholder="Назва, напр. «Квадратні рівняння, 9 клас»"
+                aria-label="Назва нової дошки"
+                maxLength={100}
+                autoFocus
+                className="h-10 sm:w-80"
               />
-            </div>
-          ))}
+              <Button type="submit" disabled={creating} className="h-10 px-4">
+                Створити
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-10 px-3"
+                onClick={() => {
+                  setNaming(false);
+                  setTitle("");
+                }}
+              >
+                Скасувати
+              </Button>
+            </form>
+          ) : (
+            <Button onClick={() => setNaming(true)} className="h-10 gap-1.5 px-4">
+              <Plus size={16} />
+              Нова дошка
+            </Button>
+          )}
         </div>
-      )}
 
-      {visits.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="px-1 pt-2 font-heading text-lg font-bold">Доступні мені<span className="ml-2 text-sm font-medium text-muted-foreground">{visits.length}</span></h2>
-          {visits.map((v) => (
-            <div
-              key={v.id}
-              onClick={() => router.push(`/board/${v.id}`)}
-              className="rounded-[14px] bg-card px-4 py-3.5 flex items-center gap-3 group transition-shadow cursor-pointer hover:shadow-[0_8px_28px_rgba(20,38,42,0.08)]"
-            >
-              <div className="w-10 h-10 rounded-full bg-muted text-muted-foreground flex items-center justify-center shrink-0">
-                <Presentation size={16} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-[15px] font-semibold truncate">{v.title}</p>
-                <p className="text-xs text-muted-foreground truncate">
-                  {v.ownerName ? `${v.ownerName} · ` : ""}відкрито {timeAgo(v.visitedAt?.toDate())}
-                </p>
-              </div>
-              <div className="flex items-center gap-0.5" onClick={(e) => e.stopPropagation()}>
-                <IconButton label="Прибрати зі списку" tone="danger" onClick={() => handleForget(v)}>
-                  <X size={14} />
+        {loading ? (
+          <SpinnerPage />
+        ) : boards.length === 0 ? (
+          <EmptyState emoji="🧑‍🏫" title="Дошок ще немає" description={emptyHint} />
+        ) : shownBoards.length === 0 ? (
+          <p className="px-1 text-sm text-muted-foreground">Немає дошок із «{query.trim()}».</p>
+        ) : (
+          <ul className="divide-y divide-border/50 overflow-hidden rounded-[18px] border bg-card">
+            {shownBoards.map((b) => (
+              <BoardRow
+                key={b.id}
+                href={`/board/${b.id}`}
+                title={b.title}
+                meta={`Змінено ${timeAgo(b.updatedAt?.toDate())}`}
+              >
+                <button
+                  type="button"
+                  onClick={() => copyLink(b)}
+                  title="Скопіювати посилання для учнів"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground pointer-coarse:h-10"
+                >
+                  <Link2 size={15} />
+                  <span className="hidden sm:inline">Посилання</span>
+                </button>
+                <Menu.Root>
+                  <Menu.Trigger aria-label={`Дії з дошкою «${b.title}»`} className={menuTriggerCls}>
+                    <MoreHorizontal size={17} />
+                  </Menu.Trigger>
+                  <Menu.Portal>
+                    <Menu.Positioner sideOffset={6} align="end" className="z-50 outline-none">
+                      <Menu.Popup className={menuPopupCls}>
+                        <Menu.Item onClick={() => setRenaming(b)} className={menuItemCls}>
+                          <Pencil size={15} className="shrink-0 text-muted-foreground" />
+                          Перейменувати
+                        </Menu.Item>
+                        <Menu.Item onClick={() => setDeleting(b)} className={cn(menuItemCls, "text-destructive")}>
+                          <Trash2 size={15} className="shrink-0" />
+                          Видалити
+                        </Menu.Item>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Portal>
+                </Menu.Root>
+              </BoardRow>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {shownVisits.length > 0 && (
+        <section className="space-y-3" aria-labelledby="shared-boards">
+          <h2 id="shared-boards" className="px-1 font-heading text-lg font-bold">
+            Доступні мені<span className="ml-2 text-sm font-medium text-muted-foreground">{shownVisits.length}</span>
+          </h2>
+          <ul className="divide-y divide-border/50 overflow-hidden rounded-[18px] border bg-card">
+            {shownVisits.map((v) => (
+              <BoardRow
+                key={v.id}
+                href={`/board/${v.id}`}
+                title={v.title}
+                meta={`${v.ownerName ? `${v.ownerName} · ` : ""}відкрито ${timeAgo(v.visitedAt?.toDate())}`}
+              >
+                <IconButton label="Прибрати зі списку" onClick={() => handleForget(v)}>
+                  <X size={15} />
                 </IconButton>
-              </div>
-              <ChevronRight
-                size={14}
-                className="text-muted-foreground/30 group-hover:text-muted-foreground shrink-0"
-              />
-            </div>
-          ))}
-        </div>
+              </BoardRow>
+            ))}
+          </ul>
+        </section>
       )}
 
       <RenameBoardDialog
@@ -226,5 +267,24 @@ export function BoardsList({ emptyHint, fallbackName }: BoardsListProps) {
         onCancel={() => setDeleting(null)}
       />
     </div>
+  );
+}
+
+/** One board: the title is the link and stretches over the row; actions sit above it. */
+function BoardRow({ href, title, meta, children }: { href: string; title: string; meta: string; children: React.ReactNode }) {
+  return (
+    <li className="relative flex items-center gap-2 px-4 py-3 transition-colors hover:bg-muted/40 focus-within:bg-muted/40">
+      <div className="min-w-0 flex-1">
+        <Link
+          href={href}
+          title={title}
+          className="block truncate text-[15px] font-semibold outline-none after:absolute after:inset-0 after:content-[''] focus-visible:underline"
+        >
+          {title}
+        </Link>
+        <p className="truncate text-xs text-muted-foreground">{meta}</p>
+      </div>
+      <div className="relative z-10 flex shrink-0 items-center gap-0.5">{children}</div>
+    </li>
   );
 }
