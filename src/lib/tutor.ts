@@ -165,8 +165,8 @@ export function subscribeTutorStudents(
 
 // --- Homework ---------------------------------------------------------------
 
-/** `task`: a written assignment the student does on paper and hands in as photos. */
-export type HomeworkSource = "test" | "custom" | "task";
+/** `task`: a written assignment handed in as photos; `topic`: a practice series on an НМТ topic. */
+export type HomeworkSource = "test" | "custom" | "task" | "topic";
 
 /** A photo of the student's work (Cloudinary, like the photos students attach to test answers). */
 export interface TaskPhoto {
@@ -209,6 +209,10 @@ export interface Homework {
   assignId?: string;
   /** source "task": the assignment (text may hold LaTeX) and pictures of it. */
   task?: { text: string; images?: string[] };
+  /** source "topic": a series of `count` questions on an НМТ topic or section (lib/nmt-topics). */
+  topic?: { id: string; count: number };
+  /** source "topic": how the series went. */
+  practiceResult?: { correct: number; total: number; finishedAt: Timestamp };
   /** source "task": the grading scale («з 12»); absent = checked without a score. */
   maxScore?: number;
   /**

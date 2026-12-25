@@ -314,8 +314,18 @@ export function daysUntilStart(now = new Date()): number {
   return Math.max(0, Math.round((start - today) / 86_400_000));
 }
 
-/** Entry points to /advent (landing bar, cabinet card) show until Christmas holidays end: 7 Jan. */
+/**
+ * Entry points to /advent (landing bar, nav link, cabinet card) show until Святвечір, 24 Dec,
+ * when the calendar ends. The page itself stays reachable, so the gift НМТ imitations do too.
+ */
 export function adventPromoActive(now = new Date()): boolean {
+  const t = kyivToday(now);
+  if (t.year < ADVENT_YEAR) return true;
+  return t.year === ADVENT_YEAR && (t.month < 12 || t.day <= 24);
+}
+
+/** Seasonal snow on the site: through the Christmas holidays, until 7 Jan. */
+export function winterActive(now = new Date()): boolean {
   const t = kyivToday(now);
   if (t.year <= ADVENT_YEAR) return true;
   return t.year === ADVENT_YEAR + 1 && t.month === 1 && t.day <= 7;

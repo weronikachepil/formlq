@@ -63,9 +63,10 @@ export default function QuestionsReviewPage() {
 
   const filtered = useMemo(() => {
     const s = search.toLowerCase();
-    const { topic, difficulty, status, type } = filters;
+    const { topic, subtopic, difficulty, status, type } = filters;
     return questions.filter((q) => {
       if (topic !== "all" && q.topicId !== topic) return false;
+      if (subtopic === "none" ? !!q.subtopicId : subtopic !== "all" && q.subtopicId !== subtopic) return false;
       if (difficulty !== null && q.difficulty !== difficulty) return false;
       if (status !== "all" && qStatus(q) !== status) return false;
       if (type !== "all" && q.type !== type) return false;
@@ -190,6 +191,7 @@ export default function QuestionsReviewPage() {
             onChange={updateFilters}
             onReset={resetFilters}
             topics={stats.byTopic}
+            untagged={questions.filter((q) => !q.subtopicId).length}
           >
             {compareIds.size === 2 && (
               <Button
