@@ -23,10 +23,12 @@ interface MiniCalendarProps {
   legend?: { tone: MiniCalendarTone; label: string }[];
   /** Month shown first (default: the current month). */
   initialMonth?: Date;
+  /** false: marked days are only bold, no dots (when a mark means just "has lessons"). */
+  dots?: boolean;
 }
 
 /** Compact month grid with coloured dots under marked days; click a day to select it. */
-export function MiniCalendar({ marks, selected, onSelect, legend, initialMonth }: MiniCalendarProps) {
+export function MiniCalendar({ marks, selected, onSelect, legend, initialMonth, dots: showDots = true }: MiniCalendarProps) {
   const today = new Date();
   const [view, setView] = useState(() => {
     const m = initialMonth ?? today;
@@ -78,11 +80,13 @@ export function MiniCalendar({ marks, selected, onSelect, legend, initialMonth }
               )}
             >
               {date.getDate()}
-              <span className="flex gap-0.5 h-1">
-                {[...new Set(dots)].slice(0, 3).map((t) => (
-                  <span key={t} className={cn("w-1 h-1 rounded-full", isSelected ? "bg-primary-foreground" : DOT[t])} />
-                ))}
-              </span>
+              {showDots && (
+                <span className="flex gap-0.5 h-1">
+                  {[...new Set(dots)].slice(0, 3).map((t) => (
+                    <span key={t} className={cn("w-1 h-1 rounded-full", isSelected ? "bg-primary-foreground" : DOT[t])} />
+                  ))}
+                </span>
+              )}
             </button>
           );
         })}

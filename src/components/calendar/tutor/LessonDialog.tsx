@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CalendarPlus, Pencil, Repeat, Users, X } from "lucide-react";
+import { CalendarPlus, ChevronDown, Pencil, Repeat, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Lesson, MAX_SERIES_LESSONS, groupMembersOf } from "@/lib/lessons";
 import type { StudentGroup } from "@/lib/groups";
@@ -11,7 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Select, SelectItem, SelectLabel } from "@/components/ui/select";
 import { TextInput } from "@/components/ui/text-field";
 import { DatePicker, TimePicker } from "@/components/ui/date-time-picker";
-import { conflictMessage, findConflict, lastPriceFor } from "./lesson-utils";
+import { conflictMessage, findConflict, lastLessonFor, lastPriceFor } from "./lesson-utils";
 import type { LessonFormValues } from "./useLessonActions";
 import type { CalendarStudent } from "./types";
 
@@ -55,27 +55,44 @@ function parseUntil(s: string): Date | null {
   return Number.isNaN(t.getTime()) ? null : t;
 }
 
+/**
+ * What a new lesson with this student (or group) usually looks like: the topic, length,
+ * price and call link of their last lesson, and weekly if that one was.
+ */
+function likeLast(lessons: Lesson[], id: string, group: boolean) {
+  const last = id ? lastLessonFor(lessons, id, group) : undefined;
+  const price = id ? lastPriceFor(lessons, id, group) : undefined;
+  return {
+    title: last?.title ?? "Урок",
+    durationMin: last?.durationMin,
+    price: price !== undefined ? String(price) : "",
+    meetingUrl: last?.meetingUrl ?? "",
+    repeat: !!last?.seriesId,
+  };
+}
+
 export function newLessonDraft(
   start: Date,
   durationMin: number,
   studentId: string,
   lessons: Lesson[],
 ): LessonDraft {
-  const price = studentId ? lastPriceFor(lessons, studentId) : undefined;
+  const like = likeLast(lessons, studentId, false);
   // Default series end: three months ahead.
   const until = addMonths(start, 3);
   until.setDate(start.getDate());
   return {
     studentId,
     groupId: "",
-    title: "Урок",
+    title: like.title,
     date: toDateInput(start),
     time: toTimeInput(start),
-    durationMin,
-    price: price !== undefined ? String(price) : "",
+    // A length dragged out on the grid wins over the usual one.
+    durationMin: durationMin !== 60 ? durationMin : (like.durationMin ?? durationMin),
+    price: like.price,
     note: "",
-    meetingUrl: "",
-    repeat: false,
+    meetingUrl: like.meetingUrl,
+    repeat: like.repeat,
     until: toDateInput(until),
   };
 }
@@ -146,6 +163,8 @@ function LessonForm({
 }: Omit<LessonDialogProps, "draft"> & { initial: LessonDraft }) {
   const [d, setD] = useState(initial);
   const [busy, setBusy] = useState(false);
+  // Note and call link are rarely needed: folded unless they hold something.
+  const [more, setMore] = useState(() => !!(initial.note || (initial.id && initial.meetingUrl)));
   // Typed text of the "other" length, so "120" can be typed digit by digit.
   const [otherDur, setOtherDur] = useState(() => (DURATIONS.includes(initial.durationMin) ? "" : String(initial.durationMin)));
   const set = (patch: Partial<LessonDraft>) => setD((prev) => ({ ...prev, ...patch }));
@@ -191,7 +210,13 @@ function LessonForm({
   }
 
   return (
-    <div className="space-y-4">
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void save();
+      }}
+    >
       <div className="flex items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-full bg-mint/60 text-[#14262a] dark:bg-mint/25 dark:text-foreground">
           {isNew ? <CalendarPlus size={20} /> : <Pencil size={18} />}
@@ -225,10 +250,17 @@ function LessonForm({
               const groupId = v.startsWith("g:") ? v.slice(2) : "";
               const studentId = groupId ? "" : v;
               const patch: Partial<LessonDraft> = { studentId, groupId };
-              // New lesson: prefill this student's (or group's) usual price.
+              // New lesson: like this student's (or group's) last one.
               if (isNew) {
-                const p = groupId ? lastPriceFor(lessons, groupId, true) : lastPriceFor(lessons, studentId);
-                patch.price = p !== undefined ? String(p) : "";
+                const like = likeLast(lessons, groupId || studentId, !!groupId);
+                patch.title = like.title;
+                patch.price = like.price;
+                patch.meetingUrl = like.meetingUrl;
+                patch.repeat = like.repeat;
+                if (like.durationMin) {
+                  patch.durationMin = like.durationMin;
+                  setOtherDur(DURATIONS.includes(like.durationMin) ? "" : String(like.durationMin));
+                }
               }
               set(patch);
             }}
@@ -342,24 +374,39 @@ function LessonForm({
         </div>
 
         {isNew && (
-          <div className="rounded-2xl border border-border/60 px-3 py-2.5 space-y-2">
-            <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
-              <input
-                type="checkbox"
-                checked={d.repeat}
-                onChange={(e) => set({ repeat: e.target.checked })}
-                className="w-4 h-4 accent-(--primary)"
-              />
-              <Repeat size={14} className="text-muted-foreground" /> Повторювати щотижня
-            </label>
+          <div className="space-y-1.5">
+            <span className="block text-xs font-semibold text-muted-foreground px-1">Повтор</span>
+            <div className="flex">
+              <div role="radiogroup" aria-label="Повтор" className="flex rounded-[12px] bg-muted/70 p-0.5">
+                {[
+                  { on: false, label: "Один раз" },
+                  { on: true, label: "Щотижня" },
+                ].map((o) => (
+                  <button
+                    key={o.label}
+                    type="button"
+                    role="radio"
+                    aria-checked={d.repeat === o.on}
+                    onClick={() => set({ repeat: o.on })}
+                    className={cn(
+                      "inline-flex h-9 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold transition-colors",
+                      d.repeat === o.on ? "bg-card text-foreground shadow-pill" : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {o.on && <Repeat size={13} />}
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+            </div>
             {d.repeat && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-muted-foreground">до</span>
+                <span className="text-xs text-muted-foreground px-1">до</span>
                 <DatePicker size="sm" min={d.date} value={d.until} onChange={(until) => set({ until })} className="flex-1" />
               </div>
             )}
             {d.repeat && until && (
-              <p className="text-xs text-muted-foreground">
+              <p className="text-xs text-muted-foreground px-1">
                 Буде створено уроків: <b className="text-foreground">{count}</b>
                 {count >= MAX_SERIES_LESSONS && ` (максимум ${MAX_SERIES_LESSONS})`}
               </p>
@@ -367,29 +414,43 @@ function LessonForm({
           </div>
         )}
 
-        <Field label="Нотатка (необовʼязково)">
-          <TextInput value={d.note} onChange={(e) => set({ note: e.target.value })} />
-        </Field>
-        <Field label="Посилання на онлайн-кімнату (необовʼязково)">
-          <TextInput
-            type="url"
-            value={d.meetingUrl}
-            onChange={(e) => set({ meetingUrl: e.target.value })}
-            placeholder="https://meet.google.com/..."
-          />
-        </Field>
+        {more ? (
+          <>
+            <Field label="Нотатка (необовʼязково)">
+              <TextInput value={d.note} onChange={(e) => set({ note: e.target.value })} />
+            </Field>
+            <Field label="Посилання на онлайн-кімнату (необовʼязково)">
+              <TextInput
+                type="url"
+                value={d.meetingUrl}
+                onChange={(e) => set({ meetingUrl: e.target.value })}
+                placeholder="https://meet.google.com/..."
+              />
+            </Field>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMore(true)}
+            className="inline-flex items-center gap-1 rounded-[8px] px-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            <ChevronDown size={13} />
+            Нотатка й посилання на дзвінок
+            {d.meetingUrl && <span className="font-normal">· посилання вже є</span>}
+          </button>
+        )}
       </div>
 
       {conflict && <p className="text-xs text-red-500 px-1">{conflictMessage(conflict)}.</p>}
 
       <div className="grid grid-cols-2 gap-3 pt-1">
-        <Button variant="ghost" size="lg" className="bg-muted hover:bg-muted/70" onClick={onClose}>
+        <Button type="button" variant="ghost" size="lg" className="bg-muted hover:bg-muted/70" onClick={onClose}>
           Скасувати
         </Button>
-        <Button size="lg" onClick={save} disabled={!canSave}>
+        <Button size="lg" type="submit" disabled={!canSave}>
           {busy ? "Збереження…" : isNew && d.repeat ? `Створити ${count}` : "Зберегти"}
         </Button>
       </div>
-    </div>
+    </form>
   );
 }

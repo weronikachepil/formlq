@@ -37,11 +37,21 @@ export function lessonsInRange(all: Lesson[], fromMs: number, toMs: number): Les
   });
 }
 
-/** Price of the student's (or, with `group`, the group's) most recent priced lesson, to prefill a new one. */
+/** The student's (or, with `group`, the group's) most recent lesson, to prefill a new one like it. */
+export function lastLessonFor(all: Lesson[], id: string, group = false): Lesson | undefined {
+  let best: Lesson | undefined;
+  for (const l of all) {
+    // A student's own lessons ignore their group lessons, which may be priced differently.
+    if (group ? l.groupId !== id : l.studentId !== id || !!l.groupId) continue;
+    if (!best || l.start.toMillis() > best.start.toMillis()) best = l;
+  }
+  return best;
+}
+
+/** Price of the student's (or the group's) most recent priced lesson. */
 export function lastPriceFor(all: Lesson[], id: string, group = false): number | undefined {
   let best: Lesson | undefined;
   for (const l of all) {
-    // A student's own price ignores their group lessons, which may be priced differently.
     if ((group ? l.groupId !== id : l.studentId !== id || !!l.groupId) || l.price === undefined) continue;
     if (!best || l.start.toMillis() > best.start.toMillis()) best = l;
   }

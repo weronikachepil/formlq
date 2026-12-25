@@ -1,8 +1,10 @@
 import type { Lesson } from "@/lib/lessons";
 
-export type CalendarView = "week" | "day" | "month";
+/** `agenda`: the tutor's week as a list of lessons with their actions. */
+export type CalendarView = "agenda" | "week" | "day" | "month";
 
 export const VIEW_LABEL: Record<CalendarView, string> = {
+  agenda: "Розклад",
   week: "Тиждень",
   day: "День",
   month: "Місяць",

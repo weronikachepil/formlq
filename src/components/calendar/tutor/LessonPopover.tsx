@@ -24,6 +24,7 @@ import { IconButton } from "@/components/ui/icon-button";
 import { Spinner } from "@/components/ui/spinner";
 import { useStudentColor } from "./student-colors";
 import { needsStatus } from "./lesson-utils";
+import type { PayState } from "@/lib/payments";
 
 const POPOVER_W = 340;
 // Lifecycle order: planned → it happened / the student missed it / it was cancelled.
@@ -47,6 +48,8 @@ export interface LessonPopoverProps {
   now: number;
   /** Tutor's homework (filtered to the lesson's student here). */
   homework: Homework[];
+  /** How the lesson is paid (one-student lessons): `package` replaces the paid switch. */
+  payState?: PayState;
   boardBusy: boolean;
   onClose: () => void;
   onStatus: (s: LessonStatus) => void;
@@ -124,6 +127,7 @@ function PopoverBody({
   groupName,
   now,
   homework,
+  payState,
   boardBusy,
   onClose,
   onStatus,
@@ -252,7 +256,13 @@ function PopoverBody({
             {lesson.price !== undefined ? `${lesson.price.toLocaleString("uk")} ₴` : "не вказано"}
           </span>
         </p>
-        <PaidSwitch paid={!!lesson.paid} onToggle={() => onTogglePaid(lesson)} />
+        {payState === "package" ? (
+          <span className="inline-flex h-7 items-center rounded-full bg-violet-500/10 px-2.5 text-xs font-semibold text-violet-800 dark:text-violet-300">
+            З абонемента
+          </span>
+        ) : (
+          <PaidSwitch paid={!!lesson.paid} onToggle={() => onTogglePaid(lesson)} />
+        )}
       </div>
       )}
 

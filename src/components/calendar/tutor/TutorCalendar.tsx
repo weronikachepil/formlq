@@ -7,6 +7,7 @@ import { queryKeys } from "@/lib/queryKeys";
 import { Lesson, subscribeTutorLessons } from "@/lib/lessons";
 import { Homework, getTutorStudents, subscribeTutorHomework } from "@/lib/tutor";
 import { subscribeTutorGroups, type StudentGroup } from "@/lib/groups";
+import { subscribeTutorPackages, type LessonPackage } from "@/lib/payments";
 import { TutorCalendarView } from "./TutorCalendarView";
 
 /** Signed-in tutor's calendar: live lessons + homework, students list. */
@@ -15,6 +16,7 @@ export function TutorCalendar() {
   const [lessons, setLessons] = useState<Lesson[]>([]);
   const [homework, setHomework] = useState<Homework[]>([]);
   const [groups, setGroups] = useState<StudentGroup[]>([]);
+  const [packages, setPackages] = useState<LessonPackage[]>([]);
 
   useEffect(() => {
     if (!user) return;
@@ -29,6 +31,12 @@ export function TutorCalendar() {
   useEffect(() => {
     if (!user) return;
     return subscribeTutorGroups(user.uid, setGroups);
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) return;
+    // Before the rules are deployed the read is refused: then simply no packages.
+    return subscribeTutorPackages(user.uid, setPackages);
   }, [user]);
 
   const { data: links = [] } = useQuery({
@@ -50,6 +58,7 @@ export function TutorCalendar() {
       homework={homework}
       students={students}
       groups={groups}
+      packages={packages}
     />
   );
 }

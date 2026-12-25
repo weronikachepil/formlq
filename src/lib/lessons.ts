@@ -42,6 +42,8 @@ export interface Lesson {
   /** Price in UAH. */
   price?: number;
   paid?: boolean;
+  /** When it was marked paid (null once unmarked; missing on older lessons). */
+  paidAt?: Timestamp | null;
   /**
    * The student's whiteboard (src/lib/boards.ts): the same one on every lesson with them.
    * Group lessons use the group's board instead.
@@ -243,6 +245,25 @@ export async function deleteLessons(ids: string[]): Promise<void> {
   for (let i = 0; i < ids.length; i += 500) {
     const batch = writeBatch(db);
     for (const id of ids.slice(i, i + 500)) batch.delete(doc(db, "lessons", id));
+    await batch.commit();
+  }
+}
+
+/** Marks lessons paid (now) or unpaid in one go. */
+export async function setLessonsPaid(ids: string[], paid: boolean): Promise<void> {
+  const paidAt = paid ? Timestamp.now() : null;
+  for (let i = 0; i < ids.length; i += 500) {
+    const batch = writeBatch(db);
+    for (const id of ids.slice(i, i + 500)) batch.update(doc(db, "lessons", id), { paid, paidAt });
+    await batch.commit();
+  }
+}
+
+/** Sets a price on lessons that have none yet. */
+export async function setLessonsPrice(ids: string[], price: number): Promise<void> {
+  for (let i = 0; i < ids.length; i += 500) {
+    const batch = writeBatch(db);
+    for (const id of ids.slice(i, i + 500)) batch.update(doc(db, "lessons", id), { price });
     await batch.commit();
   }
 }
