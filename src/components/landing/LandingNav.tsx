@@ -8,6 +8,7 @@ export function LandingNav() {
         <a className="logo" href="#top">formlq</a>
         <ul>
           <li><a href="#tests">Тести</a></li>
+          <li><a href="#nmt">НМТ</a></li>
           <li><a href="#board">Дошка</a></li>
           <li><a href="#teachers">Викладачам</a></li>
           <li><a href="#faq">Питання</a></li>
