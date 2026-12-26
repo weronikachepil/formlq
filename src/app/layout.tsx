@@ -39,6 +39,11 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Content may run under the iPhone notch / home bar; bars pad themselves with safe-area insets.
   viewportFit: "cover",
+  // Browser chrome / status bar colour: the page background in each theme.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef0f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#141517" },
+  ],
 };
 
 export const metadata: Metadata = {
@@ -64,6 +69,10 @@ export const metadata: Metadata = {
     "formlq",
   ],
   authors: [{ name: "formlq" }],
+  applicationName: "formlq",
+  // Added to the iPhone home screen: opens full screen under its own name.
+  appleWebApp: { capable: true, title: "formlq", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png" },
   creator: "formlq",
   metadataBase: new URL("https://www.formlq.com"),
   alternates: {

@@ -17,6 +17,8 @@ import { SpinnerScreen } from "@/components/ui/spinner";
 import { cn, withNext } from "@/lib/utils";
 import type { UserProfile } from "@/types";
 import { SeasonGarland } from "@/components/advent/SiteWinter";
+// Catches the browser's one-time install prompt early (see lib/install-prompt).
+import "@/lib/install-prompt";
 
 const ReferenceDrawer = dynamic(
   () => import("@/components/ReferenceDrawer").then((m) => ({ default: m.ReferenceDrawer })),

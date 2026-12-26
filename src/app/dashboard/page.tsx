@@ -15,6 +15,7 @@ import { SoloBoardsCard, SoloOverview } from "@/components/dashboard/SoloDashboa
 import { useHasTutor } from "@/hooks/useHasTutor";
 import { StudentActions } from "@/components/dashboard/QuickAction";
 import { AdventDashboardCard } from "@/components/advent/AdventPromo";
+import { InstallAppCard } from "@/components/pwa/InstallAppCard";
 
 export default function DashboardPage() {
   const { user, userProfile } = useAuth();
@@ -39,6 +40,7 @@ export default function DashboardPage() {
     <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-start">
       <div className="space-y-6">
         {!!user && <AdventDashboardCard forTutor={tutor} />}
+        {!!user && <InstallAppCard />}
         {(solo || withTutor) && <StudentActions withTutor={withTutor} />}
         {/* The tip and the daily task are for students; teachers and editors see their own work. */}
         {!tutor && <DailyTip tips={tips} />}
