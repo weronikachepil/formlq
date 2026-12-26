@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Timestamp } from "firebase/firestore";
-import { ArrowLeft, ClipboardCheck, Play } from "lucide-react";
+import { ArrowLeft, ClipboardCheck, ClipboardList, Play } from "lucide-react";
 import toast from "react-hot-toast";
 import { useAuth } from "@/context/AuthContext";
 import { usePageHeader } from "@/context/HeaderContext";
@@ -21,6 +21,7 @@ import { TopicTheory } from "@/components/topics/TopicTheory";
 import { TopicLesson, WorkedExamples } from "@/components/topics/TopicLesson";
 import { lessonFor } from "@/lib/nmt-theory";
 import { useTopicData } from "@/components/topics/useTopicData";
+import { canTutor } from "@/lib/roles";
 
 const SESSION = 10;
 const TASK_FORMS: [string, string, string] = ["завдання", "завдання", "завдань"];
@@ -33,7 +34,10 @@ const TASK_FORMS: [string, string, string] = ["завдання", "завдан�
 export default function TopicPage() {
   const { id } = useParams<{ id: string }>();
   const hwId = useSearchParams().get("hw");
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
+  // A tutor reads the lesson and may try a series, but their own progress isn't the point:
+  // the start card offers to give the topic to students instead.
+  const staff = canTutor(userProfile?.role);
   const topic = nmtTopic(id);
   const section = nmtSection(id) ?? nmtSection(topic?.section);
   const isSection = !topic && !!nmtSection(id);
@@ -167,7 +171,9 @@ export default function TopicPage() {
                 </p>
                 <p className="text-sm text-muted-foreground">
                   {pool.length
-                    ? p?.answered
+                    ? staff
+                      ? "Задайте тему учням як домашнє або спробуйте серію самі."
+                      : p?.answered
                       ? `${label} · розв'язано ${Math.round(mastery(p) * 100)}% · ${p.wrongIds.length ? `${pluralize(p.wrongIds.length, PLURAL.mistake)} повернуться першими` : "помилок немає"}`
                       : `Спершу помилки, потім нові задачі — у серії до ${length} штук.`
                     : topic
@@ -175,7 +181,19 @@ export default function TopicPage() {
                       : "Ми їх саме додаємо."}
                 </p>
               </div>
-              {pool.length > 0 ? (
+              {pool.length > 0 && staff ? (
+                <div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
+                  <Link
+                    href={`/tutor/homework/new?kind=topic&topic=${id}`}
+                    className="inline-flex h-11 items-center justify-center gap-1.5 rounded-[12px] bg-primary px-5 text-sm font-semibold text-primary-foreground shadow-pill-dark"
+                  >
+                    <ClipboardList size={15} /> Задати учням
+                  </Link>
+                  <Button size="lg" variant="outline" onClick={start} className="gap-1.5">
+                    <Play size={15} /> Спробувати
+                  </Button>
+                </div>
+              ) : pool.length > 0 ? (
                 <Button size="lg" onClick={start} className="w-full gap-1.5 sm:w-auto lg:w-full">
                   <Play size={15} /> {hw && !hwDone ? "Почати домашнє" : "Тренуватися"}
                 </Button>

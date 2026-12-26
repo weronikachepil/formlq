@@ -9,8 +9,11 @@ import { subscribeTopicProgress, type ProgressMap } from "@/lib/topic-progress";
 import type { BankQuestion } from "@/lib/tests";
 import { loadBuiltinQuestions } from "@/lib/nmt-tasks";
 
-/** Approved bank questions and the student's progress, with question counts per topic/section. */
-export function useTopicData(uid: string | undefined) {
+/**
+ * Approved bank questions and someone's progress, with question counts per topic/section.
+ * `progressOf`: whose progress (defaults to `uid`; a tutor passes a student's id, `null` = nobody's).
+ */
+export function useTopicData(uid: string | undefined, progressOf: string | null | undefined = uid) {
   const { data: bank, isLoading } = useQuery({
     queryKey: queryKeys.bankQuestions,
     queryFn: getAllQuestions,
@@ -29,11 +32,14 @@ export function useTopicData(uid: string | undefined) {
       live = false;
     };
   }, []);
-  const [progress, setProgress] = useState<ProgressMap | null>(null);
+  // Keyed by whose it is, so switching students never shows the previous one's numbers
+  // (empty for a moment instead; the page spinner only waits for the first load).
+  const [loaded, setLoaded] = useState<{ of: string; progress: ProgressMap } | null>(null);
   useEffect(() => {
-    if (!uid) return;
-    return subscribeTopicProgress(uid, setProgress);
-  }, [uid]);
+    if (!progressOf) return;
+    return subscribeTopicProgress(progressOf, (progress) => setLoaded({ of: progressOf, progress }));
+  }, [progressOf]);
+  const progress = progressOf === null ? {} : !loaded ? null : loaded.of === progressOf ? loaded.progress : {};
 
   const all = useMemo(() => [...(builtin ?? []), ...(bank ?? [])], [builtin, bank]);
 

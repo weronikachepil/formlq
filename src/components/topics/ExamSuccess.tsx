@@ -24,8 +24,11 @@ const TEXT = {
 const pct = (c: number, a: number) => Math.round((c / a) * 100);
 const num = (v: number) => String(Math.round(v * 10) / 10).replace(".", ",");
 
-/** "Success" on the НМТ prep page: a score forecast and accuracy by program section. */
-export function ExamSuccess({ progress }: { progress: ProgressMap }) {
+/**
+ * "Success" on the НМТ prep page: a score forecast and accuracy by program section.
+ * `ofStudent`: a tutor looking at a student's progress (the copy speaks about the student).
+ */
+export function ExamSuccess({ progress, ofStudent = false }: { progress: ProgressMap; ofStudent?: boolean }) {
   const f = forecast(progress);
   const acc = accuracy(progress);
   const enough = f.answered >= MIN_ANSWERS;
@@ -54,7 +57,8 @@ export function ExamSuccess({ progress }: { progress: ProgressMap }) {
           <>
             <p className="mt-2 font-heading text-4xl font-bold text-muted-foreground/50">—</p>
             <p className="text-sm text-muted-foreground">
-              Розв&apos;яжіть ще {pluralize(MIN_ANSWERS - f.answered, TASK_FORMS)} — і тут з&apos;явиться прогноз балу.
+              {ofStudent ? "Учню треба розв'язати ще" : "Розв'яжіть ще"} {pluralize(MIN_ANSWERS - f.answered, TASK_FORMS)} — і тут
+              з&apos;явиться прогноз балу.
             </p>
             <span className="mt-2 h-1.5 w-full max-w-60 overflow-hidden rounded-full bg-muted">
               <span className="block h-full rounded-full bg-foreground/60" style={{ width: `${(f.answered / MIN_ANSWERS) * 100}%` }} />
@@ -89,7 +93,7 @@ export function ExamSuccess({ progress }: { progress: ProgressMap }) {
           </div>
         )}
         <p className="mt-auto pt-4 text-[11px] leading-snug text-muted-foreground">
-          Оцінка за вашою точністю в кожній темі та структурою НМТ-2026, переведена за офіційною таблицею 100–200.
+          Оцінка за {ofStudent ? "точністю учня" : "вашою точністю"} в кожній темі та структурою НМТ-2026, переведена за офіційною таблицею 100–200.
         </p>
       </section>
 
