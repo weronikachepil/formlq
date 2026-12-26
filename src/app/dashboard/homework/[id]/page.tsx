@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/lib/notify";
 import { queryKeys } from "@/lib/queryKeys";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -154,6 +155,7 @@ export default function HomeworkRunnerPage() {
       flaggedQuestions: payload.flaggedQuestions,
     });
     await updateHomework(homework.id, { status: "completed", resultId });
+    notify({ type: "homework-submitted", homeworkId: homework.id });
     // homework made from a test counts towards that test's «N людей пройшли»
     if (homework.testId) void markTestTaken(homework.testId, user.uid);
     queryClient.invalidateQueries({ queryKey: queryKeys.results(user.uid) });

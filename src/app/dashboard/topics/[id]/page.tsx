@@ -1,5 +1,6 @@
 "use client";
 
+import { notify } from "@/lib/notify";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -103,6 +104,7 @@ export default function TopicPage() {
         practiceResult: { correct: r.correct, total: r.total, finishedAt: Timestamp.now() },
       });
       setHw({ ...hw, status: "completed" });
+      notify({ type: "homework-submitted", homeworkId: hw.id });
       toast.success("Домашнє завдання здано");
     } catch {
       toast.error("Не вдалося зберегти результат домашнього");

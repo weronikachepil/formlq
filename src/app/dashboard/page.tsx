@@ -16,6 +16,7 @@ import { useHasTutor } from "@/hooks/useHasTutor";
 import { StudentActions } from "@/components/dashboard/QuickAction";
 import { AdventDashboardCard } from "@/components/advent/AdventPromo";
 import { InstallAppCard } from "@/components/pwa/InstallAppCard";
+import { PushCard } from "@/components/pwa/PushCard";
 
 export default function DashboardPage() {
   const { user, userProfile } = useAuth();
@@ -41,6 +42,8 @@ export default function DashboardPage() {
       <div className="space-y-6">
         {!!user && <AdventDashboardCard forTutor={tutor} />}
         {!!user && <InstallAppCard />}
+        {/* Notifications are about homework and students: for teachers and students who have one. */}
+        {(tutor || withTutor) && <PushCard />}
         {(solo || withTutor) && <StudentActions withTutor={withTutor} />}
         {/* The tip and the daily task are for students; teachers and editors see their own work. */}
         {!tutor && <DailyTip tips={tips} />}

@@ -63,6 +63,11 @@ service cloud.firestore {
         allow write: if isOwner(uid);
       }
 
+      // This user's devices for push notifications (lib/push.ts); the server sends with Admin SDK.
+      match /pushTokens/{tokenId} {
+        allow read, write: if isOwner(uid);
+      }
+
       // Boards this user opened (shown in their «Дошки»); private to them.
       match /boardVisits/{boardId} {
         allow read, write: if isOwner(uid);

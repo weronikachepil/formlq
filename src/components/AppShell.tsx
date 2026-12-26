@@ -74,6 +74,26 @@ export function AppShell({
     else router.replace(target);
   }, [allowed, loading, router, redirectTo, redirectMode, user, pathname]);
 
+  // Notifications while formlq is open, and a fresh device token each visit (tokens rotate).
+  const uid = user?.uid;
+  useEffect(() => {
+    if (!uid) return;
+    let stop = () => {};
+    let alive = true;
+    void (async () => {
+      const push = await import("@/lib/push");
+      if ((await push.pushState()) !== "on" || !alive) return;
+      await push.enablePush(uid).catch(() => {});
+      const off = await push.listenForeground();
+      if (alive) stop = off;
+      else off();
+    })();
+    return () => {
+      alive = false;
+      stop();
+    };
+  }, [uid]);
+
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 4);
     window.addEventListener("scroll", handler, { passive: true });

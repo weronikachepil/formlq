@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import { Timestamp } from "firebase/firestore";
 import { uploadQuestionImage } from "@/lib/storage";
 import { updateHomework, type Homework, type TaskPhoto } from "@/lib/tutor";
@@ -38,25 +39,28 @@ export function saveTaskDraft(hw: Homework, photos: TaskPhoto[], text: string) {
 }
 
 /** «Здати»: the student hands the work in. */
-export function submitTask(hw: Homework, photos: TaskPhoto[], text: string) {
-  return updateHomework(hw.id, {
+export async function submitTask(hw: Homework, photos: TaskPhoto[], text: string) {
+  await updateHomework(hw.id, {
     status: "completed",
     submission: { photos, text, submittedAt: Timestamp.now() },
     // A resubmission waits for a fresh check.
     review: null,
   });
+  notify({ type: "homework-submitted", homeworkId: hw.id });
 }
 
 /** The tutor's check: a score (or none) and a comment. */
-export function reviewTask(hw: Homework, score: number | null, comment: string) {
-  return updateHomework(hw.id, { review: { score, comment, reviewedAt: Timestamp.now() } });
+export async function reviewTask(hw: Homework, score: number | null, comment: string) {
+  await updateHomework(hw.id, { review: { score, comment, reviewedAt: Timestamp.now() } });
+  notify({ type: "homework-reviewed", homeworkId: hw.id });
 }
 
 /** Back to the student for rework, with what to fix; their photos stay. */
-export function returnTask(hw: Homework, comment: string) {
-  return updateHomework(hw.id, {
+export async function returnTask(hw: Homework, comment: string) {
+  await updateHomework(hw.id, {
     status: "in_progress",
     submission: { photos: hw.submission?.photos ?? [], text: hw.submission?.text ?? "", submittedAt: null },
     review: { score: null, comment, reviewedAt: Timestamp.now(), returned: true },
   });
+  notify({ type: "homework-reviewed", homeworkId: hw.id });
 }

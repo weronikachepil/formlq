@@ -1,3 +1,4 @@
+import { notify } from "@/lib/notify";
 import {
   collection,
   doc,
@@ -77,5 +78,6 @@ export async function joinTutor(student: UserProfile, tutorId: string): Promise<
     studentName: student.displayName || student.email,
     createdAt: serverTimestamp(),
   });
+  notify({ type: "student-joined", tutorId });
   return true;
 }
