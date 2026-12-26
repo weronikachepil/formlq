@@ -126,7 +126,7 @@ export function CalendarToolbar({
               aria-selected={view === v}
               onClick={() => onView(v)}
               className={cn(
-                "flex-1 sm:flex-none h-7 px-3.5 rounded-full text-xs font-semibold transition-all",
+                "flex-1 sm:flex-none h-9 sm:h-7 px-3.5 rounded-full text-[13px] sm:text-xs font-semibold transition-all",
                 view === v
                   ? "bg-primary text-primary-foreground shadow-pill-dark"
                   : "text-muted-foreground hover:text-foreground",

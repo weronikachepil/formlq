@@ -116,7 +116,7 @@ export default function TopicPage() {
     <div className="space-y-4 pb-10">
       <Link
         href={hw ? "/dashboard/homework" : "/dashboard/topics"}
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
+        className="-my-2 inline-flex items-center gap-1.5 py-2 text-sm text-muted-foreground hover:text-foreground"
       >
         <ArrowLeft size={15} /> {hw ? "До домашніх" : "Усі теми"}
       </Link>
@@ -158,7 +158,7 @@ export default function TopicPage() {
 
         <aside className="contents lg:col-start-2 lg:row-start-1 lg:block lg:max-h-[calc(100dvh-var(--app-header-h)-2rem)] lg:space-y-4 lg:overflow-y-auto lg:sticky lg:top-[calc(var(--app-header-h)+1rem)]">
           {!session && (
-            <section className="order-first flex flex-wrap items-center gap-4 rounded-[18px] bg-card p-5 lg:flex-col lg:items-stretch lg:p-6">
+            <section className="order-first flex flex-col gap-4 rounded-[18px] bg-card p-5 sm:flex-row sm:items-center lg:flex-col lg:items-stretch lg:p-6">
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">
                   {pool.length ? `${pluralize(pool.length, TASK_FORMS)} для тренування` : "Завдань із цієї теми ще немає"}
@@ -174,7 +174,7 @@ export default function TopicPage() {
                 </p>
               </div>
               {pool.length > 0 ? (
-                <Button size="lg" onClick={start} className="gap-1.5">
+                <Button size="lg" onClick={start} className="w-full gap-1.5 sm:w-auto lg:w-full">
                   <Play size={15} /> {hw && !hwDone ? "Почати домашнє" : "Тренуватися"}
                 </Button>
               ) : (

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Check, CheckCircle2, RotateCcw, XCircle } from "lucide-react";
 import { bankToTestQuestion, scoreQuestion, type BankQuestion } from "@/lib/tests";
-import { MathText } from "@/components/MathText";
+import { MathText, bigFractions } from "@/components/MathText";
 import { Figure } from "@/components/figures/Figure";
 import { LessonText } from "@/components/topics/LessonText";
 import { Button } from "@/components/ui/button";
@@ -138,7 +138,7 @@ export function PracticeSession({
                       <img src={o.imageUrl} alt={o.id} className="mb-1 max-h-32 rounded-[8px] object-contain" />
                     )}
                     {q.optionFigures?.[o.id] && <Figure figure={q.optionFigures[o.id]} className="mb-1 justify-start [&_svg]:max-h-40" />}
-                    {o.text && <MathText text={o.text} />}
+                    {o.text && <MathText text={bigFractions(o.text)} />}
                   </span>
                 </button>
               );
@@ -168,7 +168,7 @@ export function PracticeSession({
                 {q.leftItems.map((l) => (
                   <p key={l.id} className="text-sm">
                     <b className="mr-1.5">{l.id}</b>
-                    <MathText text={l.text} />
+                    <MathText text={bigFractions(l.text)} />
                   </p>
                 ))}
               </div>
@@ -176,7 +176,7 @@ export function PracticeSession({
                 {q.rightOptions.map((r) => (
                   <p key={r.id} className="text-sm">
                     <b className="mr-1.5">{r.id}</b>
-                    <MathText text={r.text} />
+                    <MathText text={bigFractions(r.text)} />
                   </p>
                 ))}
               </div>

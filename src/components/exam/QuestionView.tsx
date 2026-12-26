@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { MathText } from "@/components/MathText";
+import { MathText, bigFractions } from "@/components/MathText";
 import { pluralize, PLURAL } from "@/lib/format";
 import { parseListAnswer, parseMatchingAnswer } from "@/lib/exam-scoring";
 import { MatchingInput } from "@/components/exam/MatchingInput";
@@ -107,7 +107,7 @@ export function QuestionView({
                 ) : (
                   <span className="flex items-center gap-3">
                     <OptionLetter id={opt.id} selected={selected} />
-                    <MathText text={opt.text} className="min-w-0 flex-1" />
+                    <MathText text={bigFractions(opt.text)} className="min-w-0 flex-1" />
                   </span>
                 )}
               </button>
@@ -156,7 +156,7 @@ export function QuestionView({
                 </span>
                 <span className="flex-1 min-w-0">
                   <span className="font-bold mr-2">{opt.id}</span>
-                  {opt.text && <MathText text={opt.text} />}
+                  {opt.text && <MathText text={bigFractions(opt.text)} />}
                   {opt.imageUrl && (
                     <Image
                       src={opt.imageUrl}

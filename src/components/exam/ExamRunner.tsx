@@ -498,7 +498,7 @@ export function ExamRunner({
         {/* Bottom toolbar: spans the window (past the sidebar), content stays in the
             reading column. The score slot is always reserved and only fades, so the
             buttons never shift when it appears. */}
-        <div className="fixed bottom-0 right-0 left-[var(--app-sidebar-w,0px)] z-40 border-t border-border/50 bg-background/80 backdrop-blur-xl">
+        <div className="exam-bottom-bar fixed bottom-0 right-0 left-[var(--app-sidebar-w,0px)] z-40 border-t border-border/50 bg-background/80 backdrop-blur-xl">
           <div className="max-w-2xl mx-auto px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-3">
             <div
               aria-hidden={!scoreScrolledAway}

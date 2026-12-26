@@ -25,6 +25,14 @@ function parse(text: string): Part[] {
   return parts;
 }
 
+/**
+ * Answer options are short: inline fractions there come out tiny (text style), so
+ * they are drawn full size, like in the official test booklet.
+ */
+export function bigFractions(text: string): string {
+  return text.replace(/\\frac(?![a-z])/g, "\\dfrac");
+}
+
 // KaTeX rendering is the hot path on list pages (hundreds of formulas) — cache by source.
 const MAX_CACHE = 2000;
 const katexCache = new Map<string, string | null>();

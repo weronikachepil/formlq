@@ -43,6 +43,18 @@ function useSeason() {
   return useSyncExternalStore(noop, () => winterActive(), () => false);
 }
 
+/** For the phone menu: whether snow can be switched here, its state and the switch. */
+export function useSnowSwitch(): { available: boolean; on: boolean; toggle: () => void } {
+  const pathname = usePathname() ?? "";
+  const active = useSeason();
+  const on = useSyncExternalStore(subscribe, readSnow, () => false);
+  return {
+    available: active && !OFF_PREFIXES.some((p) => pathname.startsWith(p)),
+    on,
+    toggle: () => writeSnow(!on),
+  };
+}
+
 export function SiteWinter() {
   const pathname = usePathname() ?? "";
   const active = useSeason();

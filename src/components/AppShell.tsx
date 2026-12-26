@@ -109,7 +109,6 @@ export function AppShell({
           )}
         >
           <SeasonGarland className="app-garland" />
-          <MobileNav onReportBug={() => setReporting(true)} />
           {/* Logo here only on tablets; on large screens it sits at the top of the sidebar. */}
           {/* Wrapper carries the visibility: `.mb-logo` sets its own display. */}
           <span className="hidden md:inline-flex lg:hidden shrink-0 mr-3 -mt-1">
@@ -139,8 +138,10 @@ export function AppShell({
         <div className="flex flex-1">
           <AppSidebar onReportBug={() => setReporting(true)} onLogout={handleLogout} />
           <ReferenceDrawer />
-          <main className="flex-1 min-w-0 p-4 md:p-6 lg:px-10 lg:pt-4 lg:pb-10">{children}</main>
+          {/* Phones: room at the bottom for the tab bar. */}
+          <main className="flex-1 min-w-0 p-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:p-6 lg:px-10 lg:pt-4 lg:pb-10">{children}</main>
         </div>
+        <MobileNav onReportBug={() => setReporting(true)} />
         {reporting && <BugReportDialog onClose={() => setReporting(false)} />}
       </div>
     </ReferenceDrawerProvider>

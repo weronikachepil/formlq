@@ -33,7 +33,7 @@ export function ExamSuccess({ progress }: { progress: ProgressMap }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <section className="flex flex-col rounded-[18px] bg-card p-5 sm:p-6">
+      <section className="flex min-w-0 flex-col rounded-[18px] bg-card p-5 sm:p-6">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
           <Gauge size={16} /> Якби НМТ був сьогодні
         </h2>
@@ -78,7 +78,7 @@ export function ExamSuccess({ progress }: { progress: ProgressMap }) {
                       <Target size={14} className="shrink-0 text-muted-foreground" />
                       <span className="min-w-0 flex-1 truncate text-sm font-medium">{t.name}</span>
                       <span className="shrink-0 rounded-[6px] bg-green-500/10 px-1.5 py-0.5 text-xs font-semibold text-green-700 tabular-nums dark:text-green-400">
-                        {enough && g.scoreGain > 0 ? `+${g.scoreGain}` : `+${num(g.points)} тест.`}
+                        {enough && g.scoreGain > 0 ? `+${g.scoreGain}` : `+${num(g.points)} ${pointsWord(Math.round(g.points * 10) / 10)}`}
                       </span>
                       <ArrowUpRight size={14} className="shrink-0 text-muted-foreground/50 group-hover:text-foreground" />
                     </Link>
@@ -93,7 +93,7 @@ export function ExamSuccess({ progress }: { progress: ProgressMap }) {
         </p>
       </section>
 
-      <section className="rounded-[18px] bg-card p-5 sm:p-6">
+      <section className="min-w-0 rounded-[18px] bg-card p-5 sm:p-6">
         <h2 className="text-sm font-semibold text-muted-foreground">Успішність</h2>
         {acc.overall.answered ? (
           <p className="mt-2 flex items-baseline gap-2">
@@ -129,4 +129,13 @@ export function ExamSuccess({ progress }: { progress: ProgressMap }) {
       </section>
     </div>
   );
+}
+
+/** «бал» for test points: fractions take «бала» (2,5 бала), whole numbers the usual forms. */
+function pointsWord(n: number): string {
+  if (!Number.isInteger(n)) return "бала";
+  const d = n % 10, dd = n % 100;
+  if (d === 1 && dd !== 11) return "бал";
+  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return "бали";
+  return "балів";
 }

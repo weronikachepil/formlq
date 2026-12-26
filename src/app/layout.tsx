@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Onest, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
@@ -33,6 +33,13 @@ const pinyonScript = Pinyon_Script({
   weight: "400",
 });
 
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Content may run under the iPhone notch / home bar; bars pad themselves with safe-area insets.
+  viewportFit: "cover",
+};
 
 export const metadata: Metadata = {
   title: {

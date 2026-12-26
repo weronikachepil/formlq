@@ -75,7 +75,7 @@ export default function TopicsPage() {
               {counts[s.id] > 0 && (
                 <Link
                   href={`/dashboard/topics/${s.id}`}
-                  className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+                  className="-my-2 inline-flex shrink-0 items-center gap-1 py-2 text-xs font-semibold text-muted-foreground hover:text-foreground"
                 >
                   <Shuffle size={13} /> Змішане тренування
                 </Link>
