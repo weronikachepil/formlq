@@ -1,8 +1,12 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ChevronRight, RotateCcw, Shuffle } from "lucide-react";
+import { ArrowRight, ChevronRight, ClipboardList, RotateCcw, Shuffle, UserPlus } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
+import { canTutor, isEditor } from "@/lib/roles";
+import { subscribeTutorStudents, type TutorStudent } from "@/lib/tutor";
+import { Select, SelectItem } from "@/components/ui/select";
 import { usePageHeader } from "@/context/HeaderContext";
 import { examSlots, NMT_SECTIONS, NMT_TOPICS, nmtTopic, topicsOf } from "@/lib/nmt-topics";
 import { mastery, masteryLabel, type TopicProgress } from "@/lib/topic-progress";
@@ -24,11 +28,30 @@ const TONE = {
 } as const;
 const BAR = { none: "bg-muted", low: "bg-amber-500", mid: "bg-blue-500", high: "bg-green-500" } as const;
 
-/** НМТ prep: the program's six sections, each topic with its progress; continue where you left off. */
+/**
+ * НМТ prep: the program's six sections, each topic with its progress; continue where you left off.
+ * A tutor sees the same page with a student's progress (picked at the top) instead of their own.
+ */
 export default function TopicsPage() {
-  const { user } = useAuth();
+  const { user, userProfile } = useAuth();
   usePageHeader("Підготовка до НМТ", "Теми за програмою НМТ з математики");
-  const { progress, counts, loading } = useTopicData(user?.uid);
+  const role = userProfile?.role;
+  const staff = canTutor(role);
+
+  const [students, setStudents] = useState<TutorStudent[] | null>(null);
+  useEffect(() => {
+    if (!staff || !user) return;
+    return subscribeTutorStudents(user.uid, (list) =>
+      setStudents([...list].sort((a, b) => a.studentName.localeCompare(b.studentName, "uk"))),
+    );
+  }, [staff, user]);
+  const [picked, setPicked] = useState<string | null>(null);
+  const me = user?.uid;
+  // Editors may also look at their own practice (they check what students get).
+  const selected = picked ?? students?.[0]?.studentId ?? (isEditor(role) && me ? me : null);
+  const progressOf = !userProfile ? undefined : !staff ? me : students === null ? undefined : selected;
+
+  const { progress, counts, loading } = useTopicData(user?.uid, progressOf);
 
   if (loading) return <SpinnerPage />;
 
@@ -39,7 +62,22 @@ export default function TopicsPage() {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Where you stand, and the one next step. */}
+      {staff ? (
+        <StudentPicker
+          students={students ?? []}
+          selected={selected}
+          me={isEditor(role) ? me : undefined}
+          onPick={setPicked}
+          summary={
+            selected
+              ? `Освоєно ${mastered} з ${pluralize(NMT_TOPICS.length, TOPIC_FORMS)}` +
+                (touched.length ? ` · почато ${touched.length}` : " · ще не тренувався") +
+                (mistakes ? ` · ${pluralize(mistakes, PLURAL.mistake)} на повторення` : "")
+              : null
+          }
+        />
+      ) : (
+      /* Where you stand, and the one next step. */
       <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[18px] bg-card p-5">
         <div className="min-w-0 flex-1">
           <p className="font-heading text-lg font-bold">
@@ -61,8 +99,9 @@ export default function TopicsPage() {
           </Link>
         )}
       </section>
+      )}
 
-      <ExamSuccess progress={progress} />
+      {progressOf !== null && <ExamSuccess progress={progress} ofStudent={staff && selected !== me} />}
 
       <ExamMap progress={progress} />
 
@@ -90,6 +129,71 @@ export default function TopicsPage() {
         );
       })}
     </div>
+  );
+}
+
+/** For a tutor: whose progress the page shows, and a quick way to give that student a topic. */
+function StudentPicker({
+  students,
+  selected,
+  me,
+  onPick,
+  summary,
+}: {
+  students: TutorStudent[];
+  selected: string | null;
+  /** Set for editors: their own progress is one of the options. */
+  me?: string;
+  onPick: (id: string) => void;
+  summary: string | null;
+}) {
+  if (!students.length && !me) {
+    return (
+      <section className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-[18px] bg-card p-5">
+        <div className="min-w-0 flex-1">
+          <p className="font-heading text-lg font-bold">Тут буде успішність ваших учнів</p>
+          <p className="text-sm text-muted-foreground">
+            Коли учні тренуються за темами, ви бачите їхній прогрес, прогноз балу й слабкі місця.
+          </p>
+        </div>
+        <Link
+          href="/tutor/students"
+          className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-pill-dark"
+        >
+          <UserPlus size={15} /> Додати учнів
+        </Link>
+      </section>
+    );
+  }
+  const student = selected && selected !== me;
+  return (
+    <section className="flex flex-wrap items-end gap-x-6 gap-y-3 rounded-[18px] bg-card p-5">
+      <div className="min-w-0 flex-1 space-y-2">
+        <p className="text-sm font-semibold text-muted-foreground">Успішність учня</p>
+        <Select value={selected ?? ""} onValueChange={onPick} className="w-full max-w-sm font-semibold">
+          {students.map((s) => (
+            <SelectItem key={s.studentId} value={s.studentId}>
+              {s.studentName || s.studentEmail}
+            </SelectItem>
+          ))}
+          {me && (
+            <>
+              {students.length > 0 && <div className="mx-2 my-1 h-px bg-border" />}
+              <SelectItem value={me}>Мій прогрес</SelectItem>
+            </>
+          )}
+        </Select>
+        {summary && <p className="text-sm text-muted-foreground">{summary}</p>}
+      </div>
+      {student && (
+        <Link
+          href={`/tutor/homework/new?student=${selected}&kind=topic`}
+          className="inline-flex h-10 items-center gap-1.5 rounded-[12px] bg-primary px-4 text-sm font-semibold text-primary-foreground shadow-pill-dark"
+        >
+          <ClipboardList size={15} /> Задати тему
+        </Link>
+      )}
+    </section>
   );
 }
 

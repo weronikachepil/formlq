@@ -43,20 +43,20 @@ type NavLink = {
   catalog?: boolean;
   /** Teachers only: editors manage the same thing in the admin area. */
   teacherOnly?: boolean;
-  /** A student item editors see too (to check what students get). */
-  editorToo?: boolean;
   /** Only for students who have a teacher (homework, lessons). */
   withTutor?: boolean;
+  /** One's own results: staff follow their students' instead (in «Учні», on the НМТ page). */
+  ownResults?: boolean;
 };
 
 export const NAV: NavLink[] = [
   { icon: Home, href: "/dashboard", label: "Головна" },
   { icon: FileText, href: "/dashboard/tests", label: "Тести", catalog: true },
-  { icon: Target, href: "/dashboard/topics", label: "Підготовка НМТ", studentOnly: true, editorToo: true },
+  { icon: Target, href: "/dashboard/topics", label: "Підготовка НМТ" },
   { icon: ClipboardCheck, href: "/dashboard/homework", label: "Домашні", studentOnly: true, withTutor: true },
   { icon: CalendarDays, href: "/dashboard/calendar", label: "Календар", studentOnly: true, withTutor: true },
   { icon: Presentation, href: "/dashboard/boards", label: "Дошки", studentOnly: true },
-  { icon: TrendingUp, href: "/dashboard/history", label: "Успішність" },
+  { icon: TrendingUp, href: "/dashboard/history", label: "Успішність", ownResults: true },
 ];
 
 export const TUTOR_NAV: NavLink[] = [
@@ -82,7 +82,7 @@ export function navFor(role: UserRole | null | undefined, hasTutor?: boolean): N
   // While unknown (`undefined`) keep everything, so real students don't see items pop in.
   if (!canTutor(role)) return NAV.filter((l) => !(l.withTutor && hasTutor === false));
   return NAV.filter(
-    (l) => (!l.studentOnly || (l.editorToo && isEditor(role))) && !(l.catalog && !isEditor(role)),
+    (l) => !l.studentOnly && !l.ownResults && !(l.catalog && !isEditor(role)),
   );
 }
 
