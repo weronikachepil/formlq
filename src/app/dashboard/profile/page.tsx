@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { TextInput } from "@/components/ui/text-field";
 import { SectionLabel } from "@/components/ui/section-label";
 import { SpinnerPage } from "@/components/ui/spinner";
+import { PushSettings } from "@/components/pwa/PushSettings";
 
 /** "Олена Коваленко-Сидоренко" → first word / the rest. */
 function splitName(full: string): [string, string] {
@@ -59,7 +60,7 @@ function ProfileForm() {
   }
 
   return (
-    <div className="max-w-lg">
+    <div className="max-w-lg space-y-4">
       <form onSubmit={save} className="rounded-2xl border border-border/50 bg-card p-5 space-y-4">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -109,6 +110,7 @@ function ProfileForm() {
           {saving ? "Збереження…" : "Зберегти"}
         </Button>
       </form>
+      <PushSettings />
     </div>
   );
 }

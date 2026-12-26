@@ -30,7 +30,9 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         aria-label={label}
         title={title ?? label}
         className={cn(
-          "rounded-full flex items-center justify-center shrink-0 transition-all outline-none",
+          "relative rounded-full flex items-center justify-center shrink-0 transition-all outline-none",
+          // Fingers: a larger invisible hit area around the small round button.
+          "pointer-coarse:after:absolute pointer-coarse:after:-inset-1.5 pointer-coarse:after:content-['']",
           "focus-visible:ring-2 focus-visible:ring-ring/40 disabled:opacity-40 disabled:pointer-events-none",
           sizes[size],
           tones[tone],

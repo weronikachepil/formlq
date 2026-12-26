@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MathText } from "@/components/MathText";
+import { MathText, bigFractions } from "@/components/MathText";
 import type { MatchingItem, MatchingQuestion } from "@/lib/tests";
 
 interface MatchingInputProps {
@@ -182,7 +182,7 @@ function OptionBody({ opt }: { opt: MatchingItem }) {
   return (
     <span className="flex min-w-0 items-start gap-2 text-[15px] leading-snug">
       <span className="shrink-0 font-bold">{opt.id}.</span>
-      {opt.text && <MathText text={opt.text} className="min-w-0" />}
+      {opt.text && <MathText text={bigFractions(opt.text)} className="min-w-0" />}
     </span>
   );
 }

@@ -90,7 +90,7 @@ function Example({ n, ex }: { n: number; ex: Lesson["examples"][number] }) {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
+        className="mt-1 inline-flex items-center gap-1 py-2 text-sm font-semibold text-primary hover:underline"
       >
         {open ? "Сховати розв’язання" : "Показати розв’язання"}
         <ChevronDown size={15} className={cn("transition-transform", open && "rotate-180")} />

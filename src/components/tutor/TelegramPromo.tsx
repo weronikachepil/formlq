@@ -36,7 +36,7 @@ export function TelegramPromo() {
   return (
     <div
       role="status"
-      className="fixed z-70 bottom-4 right-4 left-4 sm:left-auto sm:w-88 rounded-3xl border border-glass-edge bg-popover shadow-glass-lg p-4 animate-in fade-in-0 slide-in-from-bottom-4 duration-300"
+      className="fixed z-70 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] md:bottom-4 right-4 left-4 sm:left-auto sm:w-88 rounded-3xl border border-glass-edge bg-popover shadow-glass-lg p-4 animate-in fade-in-0 slide-in-from-bottom-4 duration-300"
     >
       <button
         type="button"

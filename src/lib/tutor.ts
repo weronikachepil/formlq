@@ -19,6 +19,7 @@ import { docsOf } from "@/lib/firestore-helpers";
 import { db } from "@/lib/firebase";
 import { getUserByEmail, getUserById } from "@/lib/users";
 import { canTutor } from "@/lib/roles";
+import { notify } from "@/lib/notify";
 import { getTest, type TestQuestion, type ScoreRow, type ScaleType } from "@/lib/tests";
 
 // --- Tutor ↔ Student link ---------------------------------------------------
@@ -240,6 +241,7 @@ export async function assignHomework(data: NewHomework): Promise<string> {
     status: "assigned" as HomeworkStatus,
     assignedAt: serverTimestamp(),
   });
+  notify({ type: "homework-assigned", homeworkId: ref.id });
   return ref.id;
 }
 
@@ -272,6 +274,7 @@ export async function assignHomeworkToGroup(
     }
     await batch.commit();
   }
+  notify({ type: "homework-assigned-group", assignId });
   return members.length;
 }
 

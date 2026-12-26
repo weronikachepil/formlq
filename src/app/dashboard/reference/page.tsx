@@ -78,17 +78,19 @@ export default function ReferencePage() {
   }
 
 
+  // Side padding of the page list: narrow on phones so the sheet is as large as it can be.
+  const pad = containerWidth && containerWidth < 640 ? 8 : 24;
   const pageWidth = containerWidth
-    ? Math.min(containerWidth, 900) * scale
+    ? Math.min(containerWidth - 2 * pad, 900) * scale
     : undefined;
 
   return (
-    <div ref={containerRef} className="-mx-6 -mb-6 relative overflow-x-auto">
+    <div ref={containerRef} className="-mx-4 -mb-4 md:-mx-6 md:-mb-6 relative overflow-x-auto">
       <Document
         file={pdfFile}
         onLoadSuccess={({ numPages }) => setNumPages(numPages)}
         loading={null}
-        className="flex flex-col items-center gap-4 py-6 px-6 pb-24"
+        className="flex flex-col items-center gap-4 py-6 px-2 sm:px-6 pb-24"
       >
         {Array.from({ length: numPages }, (_, i) => (
           <div

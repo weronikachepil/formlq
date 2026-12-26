@@ -1,5 +1,6 @@
 "use client";
 
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Map as MapIcon } from "lucide-react";
 import { EXAM_FORMATS, NMT_2026_MAP, NMT_2026_VARIANTS, nmtTopic } from "@/lib/nmt-topics";
@@ -12,9 +13,13 @@ const DOT = { none: "bg-muted-foreground/25", low: "bg-amber-500", mid: "bg-blue
  * The exam as 22 numbered cells: what each task number tested on НМТ-2026, linked to the topic,
  * with the student's mastery of it as a dot. Answers "what will №N be and am I ready for it".
  */
+const noop = () => () => {};
+
 export function ExamMap({ progress }: { progress: Record<string, TopicProgress> }) {
+  // On phones the 22 cells are a long column: start folded, the topics list matters more there.
+  const wide = useSyncExternalStore(noop, () => window.matchMedia("(min-width: 640px)").matches, () => true);
   return (
-    <details className="group rounded-[18px] bg-card" open>
+    <details className="group rounded-[18px] bg-card" open={wide}>
       <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-0.5 p-5 sm:px-6">
         <MapIcon size={17} className="text-muted-foreground" />
         <span className="font-heading text-base font-bold">Що під яким номером на НМТ</span>

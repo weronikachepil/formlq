@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Onest, Pinyon_Script } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/context/AuthContext";
@@ -34,6 +34,18 @@ const pinyonScript = Pinyon_Script({
 });
 
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  // Content may run under the iPhone notch / home bar; bars pad themselves with safe-area insets.
+  viewportFit: "cover",
+  // Browser chrome / status bar colour: the page background in each theme.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#eef0f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#141517" },
+  ],
+};
+
 export const metadata: Metadata = {
   title: {
     default: "formlq — підготовка до НМТ і дошка для уроків математики",
@@ -57,6 +69,10 @@ export const metadata: Metadata = {
     "formlq",
   ],
   authors: [{ name: "formlq" }],
+  applicationName: "formlq",
+  // Added to the iPhone home screen: opens full screen under its own name.
+  appleWebApp: { capable: true, title: "formlq", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png" },
   creator: "formlq",
   metadataBase: new URL("https://www.formlq.com"),
   alternates: {

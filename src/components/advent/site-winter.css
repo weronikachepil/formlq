@@ -27,6 +27,8 @@
 .dark .site-snow-toggle { background: rgba(20, 38, 42, .85); color: #fff; border-color: rgba(255, 255, 255, .15); }
 @media (max-width: 767px) {
   .site-snow-toggle { bottom: calc(88px + env(safe-area-inset-bottom)); }
+  /* In the cabinet the switch lives in the «Ще» menu: a floating button covers content on phones. */
+  body:has(.app-bottom-nav) .site-snow-toggle { display: none; }
 }
 
 /* ---------- the duck in a winter hat and scarf, like on the advent page (landing + cabinet logo) ---------- */

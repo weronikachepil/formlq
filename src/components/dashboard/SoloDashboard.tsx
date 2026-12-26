@@ -133,7 +133,7 @@ export function SoloOverview({ userId }: { userId: string }) {
             <h2 className="font-semibold text-base">Що пройти далі</h2>
             <Link
               href="/dashboard/tests"
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+              className="-my-2 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
             >
               Усі тести <ArrowRight size={13} />
             </Link>

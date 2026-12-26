@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, ClipboardCheck, FileText, History, Presentation, type LucideIcon } from "lucide-react";
+import { ArrowRight, ClipboardCheck, FileText, History, Presentation, Target, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const TONES = {
@@ -49,13 +49,17 @@ export function QuickAction({
 }
 
 
-/** A student's main actions: tests always, homework only with a teacher. */
+/** A student's main actions: tests always, homework with a teacher (НМТ prep without one). */
 export function StudentActions({ withTutor }: { withTutor: boolean }) {
   return (
-    <div className={cn("grid gap-3", withTutor ? "grid-cols-2 xl:grid-cols-4" : "grid-cols-2 sm:grid-cols-3")}>
+    // Always four tiles, so the two-column phone grid has no hole: without a teacher
+    // the НМТ prep takes the place of homework.
+    <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
       <QuickAction href="/dashboard/tests" Icon={FileText} label="Пройти тест" hint="НМТ і тести від викладачів" tone="lavender" />
-      {withTutor && (
+      {withTutor ? (
         <QuickAction href="/dashboard/homework" Icon={ClipboardCheck} label="Домашні" hint="Завдання від викладача" tone="mint" />
+      ) : (
+        <QuickAction href="/dashboard/topics" Icon={Target} label="Підготовка НМТ" hint="Теорія й задачі по темах" tone="mint" />
       )}
       <QuickAction href="/dashboard/boards" Icon={Presentation} label="Мої дошки" hint="Конспекти й розв’язки" tone="peach" />
       <QuickAction href="/dashboard/history" Icon={History} label="Мої результати" hint="Бали й розбір помилок" tone="gold" />

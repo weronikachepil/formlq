@@ -384,3 +384,15 @@ html[data-intro-seen] .site-intro {
   }
 }
 
+
+/* A running test has its own bottom toolbar; the phone tab bar steps aside. */
+body:has(.exam-bottom-bar) .app-bottom-nav { display: none; }
+
+/* iPhone zooms the page into any field with text under 16px and doesn't zoom back. */
+@media (max-width: 767px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
