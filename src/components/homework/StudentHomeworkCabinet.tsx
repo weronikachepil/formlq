@@ -147,7 +147,7 @@ export function StudentHomeworkCabinet({ homework, results, now }: StudentHomewo
               <X size={13} />
             </button>
           ) : (
-            <div className="inline-flex flex-wrap rounded-full bg-muted p-1">
+            <div className="flex max-w-full self-start w-fit overflow-x-auto rounded-full bg-muted p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
@@ -155,7 +155,7 @@ export function StudentHomeworkCabinet({ homework, results, now }: StudentHomewo
                   onClick={() => setFilter(f.id)}
                   aria-pressed={filter === f.id}
                   className={cn(
-                    "px-3.5 h-8 rounded-full text-xs font-semibold transition-colors",
+                    "shrink-0 whitespace-nowrap px-3.5 h-8 rounded-full text-xs font-semibold transition-colors",
                     filter === f.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                   )}
                 >

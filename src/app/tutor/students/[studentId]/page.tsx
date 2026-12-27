@@ -151,15 +151,15 @@ export default function TutorStudentCabinetPage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_17rem] items-start">
         <div className="space-y-5 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="inline-flex flex-wrap rounded-full bg-card p-1">
+          <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex max-w-full self-start overflow-x-auto rounded-full bg-card p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {FILTERS.map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   onClick={() => setFilter(f.id)}
                   className={cn(
-                    "px-4 h-9 rounded-full text-sm font-semibold transition-colors",
+                    "shrink-0 whitespace-nowrap px-4 h-9 rounded-full text-sm font-semibold transition-colors",
                     filter === f.id
                       ? "bg-primary text-primary-foreground"
                       : "text-muted-foreground hover:text-foreground",
@@ -169,7 +169,7 @@ export default function TutorStudentCabinetPage() {
                 </button>
               ))}
             </div>
-            <Button className="gap-1.5" onClick={assign}>
+            <Button className="gap-1.5 w-full sm:w-auto shrink-0" onClick={assign}>
               <ClipboardPlus size={14} /> Нове завдання
             </Button>
           </div>
