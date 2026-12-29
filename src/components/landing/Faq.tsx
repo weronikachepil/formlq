@@ -38,9 +38,9 @@ export function Faq() {
   return (
     <section id="faq">
       <div className="wrap">
-        <div className="faq-head">
-          <p className="eyebrow">Питання</p>
-          <h2>Відповідаємо наперед</h2>
+        <div className="sec-title">
+          <span className="pill">Питання</span>
+          <h2>Часті питання</h2>
         </div>
         <div className="faq">
           {QUESTIONS.map(({ q, a }) => (

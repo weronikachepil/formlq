@@ -27,7 +27,7 @@ export function AuthModal({ label, children }: { label: string; children: ReactN
       role="dialog"
       aria-modal="true"
       aria-label={label}
-      className="fixed inset-0 z-[100] overflow-y-auto bg-background/30 backdrop-blur-md animate-in fade-in-0 duration-200"
+      className="force-light fixed inset-0 z-[100] overflow-y-auto bg-background/30 backdrop-blur-md animate-in fade-in-0 duration-200"
     >
       {/* Fills the overlay, so a click on it (not on the card) means "outside". */}
       <div

@@ -16,7 +16,6 @@ import { useHomeworkBackfill } from "@/hooks/useHomeworkBackfill";
 import { SpinnerScreen } from "@/components/ui/spinner";
 import { cn, withNext } from "@/lib/utils";
 import type { UserProfile } from "@/types";
-import { SeasonGarland } from "@/components/advent/SiteWinter";
 // Catches the browser's one-time install prompt early (see lib/install-prompt).
 import "@/lib/install-prompt";
 
@@ -130,7 +129,6 @@ export function AppShell({
               : "border-b border-transparent",
           )}
         >
-          <SeasonGarland className="app-garland" />
           {/* Logo here only on tablets; on large screens it sits at the top of the sidebar. */}
           {/* Wrapper carries the visibility: `.mb-logo` sets its own display. */}
           <span className="hidden md:inline-flex lg:hidden shrink-0 mr-3 -mt-1">

@@ -78,7 +78,8 @@
    Flat soft-grey page, opaque white cards with a hairline border,
    near-black teal ink as the accent. Lavender / mint / peach / gold
    stay available for small accents (badges, icons). */
-:root {
+/* .force-light: landing-styled surfaces (sign-in / sign-up) stay light even in dark mode. */
+:root, .force-light {
   --font-sans: var(--font-onest), system-ui, -apple-system, "Segoe UI", sans-serif;
 
   --ink: #14262a;

@@ -9,8 +9,6 @@ import "./site-winter.css";
  * Seasonal winter look for the whole site (until 7 Jan, with the advent promo).
  * - `html.winter` turns on the CSS touches in site-winter.css (Santa-hat duck, snow caps…);
  * - light snow over the page, with a switch; off by default with «reduce motion»;
- * - `SeasonGarland` is placed in the page flow by the landing hero and the cabinet header,
- *   so it never covers text.
  * Snow is off where it would get in the way (exams, the board) and on the advent pages,
  * which have their own.
  */
@@ -81,29 +79,6 @@ export function SiteWinter() {
         </svg>
       </button>
     </>
-  );
-}
-
-const BULBS = ["#f4c430", "#cfc6f7", "#bfe0dd", "#ffb48a"];
-
-/** A string of lights for the top of a block; renders nothing out of season. */
-export function SeasonGarland({ className = "" }: { className?: string }) {
-  if (!useSeason()) return null;
-  const swags = 16, W = 1600, seg = W / swags;
-  const d = Array.from({ length: swags }, (_, i) => `Q ${i * seg + seg / 2} 20 ${(i + 1) * seg} 2`).join(" ");
-  return (
-    <svg className={`season-garland ${className}`} viewBox="0 0 1600 34" preserveAspectRatio="none" aria-hidden>
-      <path d={`M0 2 ${d}`} />
-      {Array.from({ length: swags * 2 }, (_, i) => {
-        const t = i % 2 ? 2 / 3 : 1 / 3;
-        const x = Math.floor(i / 2) * seg + t * seg;
-        const y = 2 + 36 * t * (1 - t);
-        return (
-          <ellipse key={i} cx={x} cy={y + 8} rx="5" ry="7.5" fill={BULBS[i % 4]}
-            style={{ color: BULBS[i % 4], animationDelay: `${(i % 5) * 0.45}s` }} />
-        );
-      })}
-    </svg>
   );
 }
 
