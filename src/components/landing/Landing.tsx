@@ -3,10 +3,11 @@ import "../advent/advent-promo.css";
 import { landingFontVariables } from "./fonts";
 import { LandingNav } from "./LandingNav";
 import { Hero } from "./Hero";
-import { TestsSection } from "./TestsSection";
+import { StatsBand } from "./StatsBand";
+import { Audience } from "./Audience";
+import { Inside } from "./Inside";
 import { NmtSection } from "./NmtSection";
-import { Features } from "./Features";
-import { Teachers } from "./Teachers";
+import { Board } from "./Board";
 import { Faq } from "./Faq";
 import { FinalCta } from "./FinalCta";
 import { LandingFooter } from "./LandingFooter";
@@ -19,10 +20,11 @@ export function Landing() {
       <AdventLandingBar />
       <LandingNav />
       <Hero />
-      <TestsSection />
+      <StatsBand />
+      <Audience />
+      <Inside />
       <NmtSection />
-      <Features />
-      <Teachers />
+      <Board />
       <Faq />
       <FinalCta />
       <LandingFooter />

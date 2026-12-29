@@ -58,5 +58,5 @@ export function AuthCard({
     </div>
   );
   if (modal) return card;
-  return <div className="flex min-h-screen items-center justify-center bg-[#f6f7f7] p-4">{card}</div>;
+  return <div className="force-light flex min-h-screen items-center justify-center bg-[#f6f7f7] p-4">{card}</div>;
 }

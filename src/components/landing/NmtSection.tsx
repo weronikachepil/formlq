@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { EXAM_FORMATS, NMT_2026_MAP, NMT_2026_VARIANTS } from "@/lib/nmt-topics";
-import { Ticks } from "./Ticks";
 import { ArrowIcon } from "./icons";
 
 /*
@@ -39,13 +38,6 @@ const SHORT: Record<string, string> = {
   "space-vectors": "Координати в просторі",
 };
 
-const STATS = [
-  { n: "27", t: "тем з уроками й шпаргалками" },
-  { n: "675", t: "задач у форматі НМТ" },
-  { n: "311", t: "з малюнками: графіки, фігури, діаграми" },
-  { n: "17", t: "варіантів НМТ-2026 розібрано" },
-];
-
 function ExamMapPreview() {
   return (
     <div className="card nmt-map" aria-label="Що під яким номером на НМТ-2026">
@@ -76,41 +68,41 @@ function ExamMapPreview() {
   );
 }
 
+const POINTS = [
+  { t: "Урок і шпаргалка", d: "до кожної з 27 тем, з розібраними прикладами" },
+  { t: "Серії задач", d: "спершу ваші помилки, потім нові, з поясненням до кожної" },
+  { t: "Прогноз балу", d: "«якби НМТ був сьогодні» і теми, що додадуть найбільше" },
+];
+
 export function NmtSection() {
   return (
-    <section id="nmt" className="soft">
-      <div className="wrap split nmt-split">
-        <div>
-          <p className="eyebrow">Новий розділ</p>
-          <h2>
-            Підготовка до НМТ <em>по темах</em>
-          </h2>
+    <section id="nmt">
+      <div className="wrap">
+        <div className="sec-title">
+          <span className="pill">НМТ-2027</span>
+          <h2>Готуємося до того, що буде на іспиті</h2>
           <p className="lead">
-            Ми розібрали всі 17 варіантів основної сесії НМТ-2026: кожен номер щоразу перевіряє
-            ті самі теми. Тому готуємося не навмання, а саме до того, що буде на іспиті.
+            Ми розібрали всі 17 варіантів основної сесії НМТ-2026. Кожен номер щоразу перевіряє
+            ті самі теми, тож підготовка йде по темах, а не навмання.
           </p>
-          <Ticks
-            items={[
-              "Урок, шпаргалка й розібрані приклади до кожної теми",
-              "Серії задач: спершу ваші помилки, потім нові — з поясненням до кожної",
-              "«Якби НМТ був сьогодні»: прогноз балу за шкалою 100–200 і теми, що додадуть найбільше",
-              "Викладач може задати тему як домашнє й побачити результат",
-            ]}
-          />
-          <Link className="btn" href="/register">
-            Спробувати <ArrowIcon />
-          </Link>
         </div>
-        <ExamMapPreview />
-      </div>
-      <dl className="wrap nmt-stats">
-        {STATS.map((s) => (
-          <div key={s.n}>
-            <dt>{s.n}</dt>
-            <dd>{s.t}</dd>
+        <div className="nmt-grid">
+          <ExamMapPreview />
+          <div className="nmt-side">
+            <ol className="steps">
+              {POINTS.map((x) => (
+                <li key={x.t}>
+                  <b>{x.t}</b>
+                  <span>{x.d}</span>
+                </li>
+              ))}
+            </ol>
+            <Link className="btn" href="/register">
+              Почати підготовку <ArrowIcon />
+            </Link>
           </div>
-        ))}
-      </dl>
+        </div>
+      </div>
     </section>
   );
 }
